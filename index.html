@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; script-src-attr 'none'; style-src 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://images.unsplash.com https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <title>ESST Restaurant - Campus Canteen</title>
 <meta name="claude:search" content="Preview of a campus canteen website. Browse the menu, fill a tray and try a simulated pickup order. Blue design with illustrated dishes; also a restaurant ordering page.">
@@ -14,7 +15,7 @@
 <body>
 
 <!-- Icon sprite -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<svg width="0" height="0" class="icon-sprite" aria-hidden="true" focusable="false">
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 8h12l1 12H5L6 8z"/><path d="M9 8a3 3 0 0 1 6 0"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
@@ -65,7 +66,7 @@
       </div>
       <div class="hero-meta">
         <span><svg class="icon"><use href="#i-clock"/></svg> Sun&ndash;Thu 07:30&ndash;17:00</span>
-        <span><svg class="icon"><use href="#i-pin"/></svg> <a href="https://maps.app.goo.gl/yxbgVti2333JzjMh9" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">Main building, ground floor</a></span>
+        <span><svg class="icon"><use href="#i-pin"/></svg> <a href="https://maps.app.goo.gl/yxbgVti2333JzjMh9" target="_blank" rel="noopener noreferrer" class="text-link-underline">Main building, ground floor</a></span>
       </div>
     </div>
   </div>
@@ -137,7 +138,7 @@
           <dl>
             <dt>Pickup time</dt><dd id="donePickup"></dd>
             <dt>Total to pay</dt><dd id="doneTotal"></dd>
-            <dt>Where</dt><dd><a href="https://maps.app.goo.gl/yxbgVti2333JzjMh9" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">Main building, ground floor</a></dd>
+            <dt>Where</dt><dd><a href="https://maps.app.goo.gl/yxbgVti2333JzjMh9" target="_blank" rel="noopener noreferrer" class="text-link-underline">Main building, ground floor</a></dd>
           </dl>
           <button class="btn btn-light block" id="newOrder" type="button">Start a new order</button>
         </div>
@@ -163,7 +164,7 @@
         <svg class="icon"><use href="#i-pin"/></svg>
         <small>Pickup counter</small>
         <strong>Main building, <em>ground floor</em></strong>
-        <a href="https://maps.app.goo.gl/yxbgVti2333JzjMh9" target="_blank" rel="noopener noreferrer" style="text-decoration:underline">Open in Google Maps</a>
+        <a href="https://maps.app.goo.gl/yxbgVti2333JzjMh9" target="_blank" rel="noopener noreferrer" class="text-link-underline">Open in Google Maps</a>
       </div>
     </div>
   </div>
