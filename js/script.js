@@ -27,6 +27,7 @@
     { id: "coffee",      name: "Coffee",             cat: "Drinks",         price: 100, prep: 3,  desc: "Strong and hot.", image: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=900&q=85" },
     { id: "mint-tea",    name: "Mint Tea",           cat: "Drinks",         price: 80,  prep: 4,  desc: "Fresh mint, lightly sweet.", image: "https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=900&q=85" },
   ];
+  const PHOTO_BY_ID = Object.fromEntries(MENU.map(d => [d.id, d.image]));
   let byId = Object.fromEntries(MENU.map(d => [d.id, d]));
   const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
@@ -160,7 +161,7 @@
     if(path==="/api/login"){const {data,error}=await sb.auth.signInWithPassword({email:body.email,password:body.password});fail(error);const {data:p,error:pe}=await sb.from("profiles").select("full_name,role").eq("id",data.user.id).single();fail(pe);return {email:data.user.email,name:p.full_name||data.user.email.split("@")[0],role:p.role,method:"email"};}
     if(path==="/api/logout"){const {error}=await sb.auth.signOut();fail(error);return {};}
     if(path==="/api/me"){const {data:{user:u},error}=await sb.auth.getUser();if(error&&error.name!=="AuthSessionMissingError")fail(error);if(!u)return {};const {data:p,error:pe}=await sb.from("profiles").select("full_name,role").eq("id",u.id).single();fail(pe);return {email:u.email,name:p.full_name||u.email.split("@")[0],role:p.role,method:"email"};}
-    if(path==="/api/menu"){const [{data:c,error:ce},{data:d,error:de}]=await Promise.all([sb.from("menu_categories").select("id,name,sort_order").eq("is_active",true).order("sort_order"),sb.from("menu_items").select("id,name,description,price_da,image_url,category_id,menu_categories(name)").eq("is_available",true).order("name")]);fail(ce);fail(de);return {categories:c.map(x=>x.name),dishes:d.map(x=>({id:x.id,name:x.name,cat:x.menu_categories.name,price:x.price_da,prep:10,desc:x.description,image:x.image_url}))};}
+    if(path==="/api/menu"){const [{data:c,error:ce},{data:d,error:de}]=await Promise.all([sb.from("menu_categories").select("id,name,sort_order").eq("is_active",true).order("sort_order"),sb.from("menu_items").select("id,slug,name,description,price_da,image_url,category_id,menu_categories(name)").eq("is_available",true).order("name")]);fail(ce);fail(de);return {categories:c.map(x=>x.name),dishes:d.map(x=>({id:x.id,name:x.name,cat:x.menu_categories.name,price:x.price_da,prep:10,desc:x.description,image:x.image_url || PHOTO_BY_ID[x.slug] || null}))};}
     if(path==="/api/orders"){const {data,error}=await sb.rpc("place_order",{p_items:body.items,p_note:body.note||""});fail(error);const o=Array.isArray(data)?data[0]:data;return {id:String(o.order_id).slice(0,8).toUpperCase(),pickup:"11:30 AM",total:o.total_da};}
     throw new Error("Unsupported request.");
   }
@@ -190,7 +191,7 @@
     return `<article class="dish">
       <div class="dish-img">
         <span class="dish-art" aria-hidden="true">${ART[d.id] || ""}</span>
-        <img src="${d.image || `images/${d.id}.jpg`}" alt="${esc(d.name)}" loading="lazy">
+        <img src="${d.image || PHOTO_BY_ID[d.id] || ""}" alt="${esc(d.name)}" loading="lazy">
         ${d.spicy ? '<span class="tag">Spicy</span>' : ""}
         <span class="prep"><svg class="icon"><use href="#i-clock"/></svg> ${d.prep} min</span>
       </div>
