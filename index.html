@@ -954,7 +954,9 @@ window.esstSupabase = window.ESST_SUPABASE_URL.startsWith("https://") && (window
     const u = currentUser();
     $("#loginView").hidden = !!u;
     $("#accountView").hidden = !u;
-    $("#adminLink").hidden = u?.role !== "admin";\n    $("#adminPanel").hidden = u?.role !== "admin";\n    if(u?.role==="admin") refreshAdminPanel().catch(err=>setAdminMessage(err.message));
+    $("#adminLink").hidden = u?.role !== "admin";
+    $("#adminPanel").hidden = u?.role !== "admin";
+    if(u?.role==="admin") refreshAdminPanel().catch(err=>setAdminMessage(err.message));
     if (u) {
       $("#accountInfo").textContent = u.method === "card"
         ? `Student card ${u.card}`
@@ -966,7 +968,8 @@ window.esstSupabase = window.ESST_SUPABASE_URL.startsWith("https://") && (window
     if (typeof dlg.showModal === "function" && !dlg.open) dlg.showModal();
     if (!u) $("#loginEmail").focus();
   }
-  $("#loginBtn").addEventListener("click", openLogin);\n  $("#openAdminPanel").addEventListener("click",e=>{e.preventDefault();dlg.close();$("#adminPanel").hidden=false;$("#adminPanel").scrollIntoView({behavior:"smooth",block:"start"});refreshAdminPanel().catch(err=>setAdminMessage(err.message));});
+  $("#loginBtn").addEventListener("click", openLogin);
+  $("#openAdminPanel").addEventListener("click",e=>{e.preventDefault();dlg.close();$("#adminPanel").hidden=false;$("#adminPanel").scrollIntoView({behavior:"smooth",block:"start"});refreshAdminPanel().catch(err=>setAdminMessage(err.message));});
   $("#footLogin").addEventListener("click", e => { e.preventDefault(); openLogin(); });
   $$("[data-close]", dlg).forEach(b => b.addEventListener("click", () => dlg.close()));
   dlg.addEventListener("close", () => { stopScan(); resetForms(); });
@@ -1007,7 +1010,9 @@ window.esstSupabase = window.ESST_SUPABASE_URL.startsWith("https://") && (window
     login({ email, password: pw }, msg);
   });
 
-  function stopScan() {}\n\n  /* Log out */
+  function stopScan() {}
+
+  /* Log out */
   $("#logoutBtn").addEventListener("click", async () => {
     try { await api("/api/logout", {}); user = null; renderUser(); $("#adminPanel").hidden=true; dlg.close(); }
     catch (err) { $("#accountInfo").textContent = err.message; }
@@ -1049,7 +1054,7 @@ window.esstSupabase = window.ESST_SUPABASE_URL.startsWith("https://") && (window
 
   function setAdminMessage(m){const el=$("#adminMessage");if(el)el.textContent=m||"";}
   async function refreshAdminPanel(){if(user?.role!=="admin")return;const sb=window.esstSupabase;if(!sb)throw new Error("Supabase is not configured.");const [{data:c,error:ce},{data:d,error:de}]=await Promise.all([sb.from("menu_categories").select("id,name,sort_order").order("sort_order"),sb.from("menu_items").select("id,name,price_da,category_id,menu_categories(name)").order("name")]);if(ce)throw ce;if(de)throw de;$("#dishCategory").innerHTML=c.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");$("#adminCategories").innerHTML=c.map(x=>'<div class="admin-row"><span>'+esc(x.name)+'</span><button type="button" data-delete-category="'+esc(x.id)+'">Delete</button></div>').join("")||'<p class="hint">No categories yet.</p>';$("#adminDishes").innerHTML=d.map(x=>'<div class="admin-row"><span><strong>'+esc(x.name)+'</strong><small>'+esc(x.menu_categories?.name||"Uncategorised")+' · '+fmt(x.price_da)+'</small></span><button type="button" data-delete-dish="'+esc(x.id)+'">Delete</button></div>').join("")||'<p class="hint">No plates yet.</p>';}
-  $("#categoryForm").addEventListener("submit",async e=>{e.preventDefault();setAdminMessage("");if(user?.role!=="admin")return setAdminMessage("Administrator access required.");const name=$("#newCategory").value.trim();if(!name)return;const {error}=await window.esstSupabase.from("menu_categories").insert({name,sort_order:Date.now()});if(error)return setAdminMessage(error.message);$("#newCategory").value="";await refreshAdminPanel();await reloadMenu();setAdminMessage("Category added.");});
+  $("#categoryForm").addEventListener("submit",async e=>{e.preventDefault();setAdminMessage("");if(user?.role!=="admin")return setAdminMessage("Administrator access required.");const name=$("#newCategory").value.trim();if(!name)return;const {error}=await window.esstSupabase.from("menu_categories").insert({name,sort_order:0});if(error)return setAdminMessage(error.message);$("#newCategory").value="";await refreshAdminPanel();await reloadMenu();setAdminMessage("Category added.");});
   $("#dishForm").addEventListener("submit",async e=>{e.preventDefault();setAdminMessage("");if(user?.role!=="admin")return setAdminMessage("Administrator access required.");const btn=$("#saveDishBtn"),file=$("#dishPhoto").files[0];if(!file)return setAdminMessage("Choose a photo first.");if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)return setAdminMessage("Use JPG, PNG or WebP up to 5 MB.");btn.disabled=true;try{const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg",path=crypto.randomUUID()+"."+ext;const {error:ue}=await window.esstSupabase.storage.from("menu-photos").upload(path,file,{contentType:file.type,upsert:false});if(ue)throw ue;const {data:{publicUrl}}=window.esstSupabase.storage.from("menu-photos").getPublicUrl(path);const name=$("#dishName").value.trim(),slug=name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+Date.now().toString(36);const {error}=await window.esstSupabase.from("menu_items").insert({category_id:$("#dishCategory").value,slug,name,description:$("#dishDescription").value.trim(),price_da:Number($("#dishPrice").value),image_url:publicUrl});if(error)throw error;$("#dishForm").reset();await refreshAdminPanel();await reloadMenu();setAdminMessage("Plate and photo added.");}catch(err){setAdminMessage(err.message||"Could not save the plate.");}finally{btn.disabled=false;}});
   $("#adminPanel").addEventListener("click",async e=>{const c=e.target.closest("[data-delete-category]"),d=e.target.closest("[data-delete-dish]");if(!c&&!d)return;if(user?.role!=="admin")return setAdminMessage("Administrator access required.");const isCat=!!c,id=(c||d).dataset[isCat?"deleteCategory":"deleteDish"];if(!confirm("Delete this "+(isCat?"category":"plate")+"? This cannot be undone."))return;const {error}=await window.esstSupabase.from(isCat?"menu_categories":"menu_items").delete().eq("id",id);if(error)return setAdminMessage(isCat?"This category still contains plates. Delete its plates first.":error.message);await refreshAdminPanel();await reloadMenu();setAdminMessage("Deleted successfully.");});
   async function reloadMenu(){const m=await api("/api/menu");MENU.splice(0,MENU.length,...m.dishes);CATS.splice(0,CATS.length,...m.categories);byId=Object.fromEntries(MENU.map(d=>[d.id,d]));cart=Object.fromEntries(Object.entries(cart).filter(([id])=>byId[id]));renderChips();renderDishes();renderTray();}
