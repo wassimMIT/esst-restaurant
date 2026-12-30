@@ -341,3 +341,7 @@ dialog p{color:var(--muted);font-size:15px;margin-bottom:18px}
 /* Use real dish photography instead of the previous SVG food illustrations. */
 .dish-art{display:none!important}
 .dish-img img{display:block;object-fit:cover;object-position:center;width:100%;height:100%;background:#e9eef5}
+
+
+/* Official ESST pickup address */
+.info-address{margin:8px 0 12px;color:var(--on-dark);font-size:15px;line-height:1.55;max-width:38em}
