@@ -549,9 +549,8 @@ dialog p{color:var(--muted);font-size:15px;margin-bottom:18px}
     <h3 id="loginTitle">Log in</h3>
     <p>Use your ESST email and password, or scan your student card.</p>
 
-    <div class="tabs" role="tablist" aria-label="How do you want to log in?">
+    <div class="tabs" role="tablist" aria-label="Sign in method">
       <button class="tab" id="tabEmail" type="button" role="tab" aria-selected="true" aria-controls="panelEmail">Email &amp; password</button>
-      <button class="tab" id="tabCard" type="button" role="tab" aria-selected="false" aria-controls="panelCard" tabindex="-1"><svg class="icon"><use href="#i-card"/></svg>Student card</button>
     </div>
 
     <!-- Tab 1: email + password -->
@@ -577,28 +576,6 @@ dialog p{color:var(--muted);font-size:15px;margin-bottom:18px}
       </form>
     </div>
 
-    <!-- Tab 2: student card (camera scan, or type / use a card reader) -->
-    <div id="panelCard" role="tabpanel" aria-labelledby="tabCard" hidden>
-      <div class="scan-box" id="scanBox">
-        <video id="scanVideo" playsinline muted hidden></video>
-        <span class="frame" id="scanFrame" hidden></span>
-        <p class="scan-hint" id="scanHint">Hold the QR code or barcode of your student card in front of the camera.</p>
-      </div>
-      <button class="btn btn-primary block" id="scanBtn" type="button"><svg class="icon"><use href="#i-card"/></svg><span id="scanBtnText">Start camera</span></button>
-      <div class="or">or</div>
-      <form id="cardForm" novalidate>
-        <label class="label" for="cardNumber">Card number</label>
-        <input class="field" id="cardNumber" name="card" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64" placeholder="Type it, or scan with a card reader">
-        <p class="hint">A USB card reader works too: click the box, then scan.</p>
-        <label class="label" for="cardPassword">Password</label>
-        <input class="field" id="cardPassword" type="password" autocomplete="current-password" maxlength="128">
-        <p class="msg" id="cardMsg" aria-live="polite"></p>
-        <div class="dlg-actions">
-          <button class="btn btn-primary" type="submit">Log in with card</button>
-          <button class="btn btn-light" type="button" data-close>Cancel</button>
-        </div>
-      </form>
-    </div>
 
     <p class="demo-note">Sign in with the ESST account created by the school. Contact the administration if you cannot log in.</p>
     <p class="demo-note">The secure account service must be connected to the ESST Supabase project.</p>
@@ -621,7 +598,7 @@ dialog p{color:var(--muted);font-size:15px;margin-bottom:18px}
 /* Browser-safe Supabase configuration. Never use a service_role or secret key here. */
 window.ESST_SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
 window.ESST_SUPABASE_ANON_KEY = "YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY";
-window.esstSupabase = window.ESST_SUPABASE_URL.startsWith("https://") && window.ESST_SUPABASE_ANON_KEY.startsWith("eyJ")
+window.esstSupabase = window.ESST_SUPABASE_URL.startsWith("https://") && (window.ESST_SUPABASE_ANON_KEY.startsWith("eyJ") || window.ESST_SUPABASE_ANON_KEY.startsWith("sb_publishable_"))
  ? window.supabase.createClient(window.ESST_SUPABASE_URL,window.ESST_SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})
  : null;
 </script>
