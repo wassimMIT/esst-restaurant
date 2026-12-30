@@ -1,6 +1,6 @@
 -- pgTAP checks for the ESST Restaurant least-privilege grants.
 begin;
-select plan(12);
+select plan(19);
 
 select ok(not has_table_privilege('anon', 'public.profiles', 'SELECT'),
   'anonymous visitors cannot read profiles');
@@ -27,6 +27,22 @@ select ok(not has_function_privilege('anon', 'public.place_order(jsonb,text)', '
   'anonymous visitors cannot call the order RPC');
 select ok(not has_function_privilege('anon', 'public.handle_new_user()', 'EXECUTE'),
   'anonymous visitors cannot invoke the auth trigger function');
+
+
+select ok((select relrowsecurity from pg_class where oid = 'public.profiles'::regclass),
+  'RLS is enabled on profiles');
+select ok((select relrowsecurity from pg_class where oid = 'public.menu_categories'::regclass),
+  'RLS is enabled on menu categories');
+select ok((select relrowsecurity from pg_class where oid = 'public.menu_items'::regclass),
+  'RLS is enabled on menu items');
+select ok((select relrowsecurity from pg_class where oid = 'public.orders'::regclass),
+  'RLS is enabled on orders');
+select ok((select relrowsecurity from pg_class where oid = 'public.order_items'::regclass),
+  'RLS is enabled on order items');
+select ok(not has_function_privilege('anon', 'public.is_admin()', 'EXECUTE'),
+  'anonymous visitors cannot call the admin helper');
+select ok(has_function_privilege('authenticated', 'public.place_order(jsonb,text)', 'EXECUTE'),
+  'signed-in users can call the protected order RPC');
 
 select * from finish();
 rollback;
