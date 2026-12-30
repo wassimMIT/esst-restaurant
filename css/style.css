@@ -345,3 +345,10 @@ dialog p{color:var(--muted);font-size:15px;margin-bottom:18px}
 
 /* Official ESST pickup address */
 .info-address{margin:8px 0 12px;color:var(--on-dark);font-size:15px;line-height:1.55;max-width:38em}
+
+
+/* Locations-only section: remove the hours panel and use the full content width. */
+.location-only{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+.location-only .info-cards{width:100%}
+.location-only .info{min-height:190px}
+@media(max-width:760px){.location-only{grid-template-columns:1fr;gap:24px}}
