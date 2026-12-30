@@ -934,33 +934,18 @@ window.esstSupabase = window.ESST_SUPABASE_URL.startsWith("https://") && (window
     }
   }
 
-  /* Tabs */
-  function setTab(which) {
-    const email = which === "email";
-    $("#tabEmail").setAttribute("aria-selected", email);
-    $("#tabCard").setAttribute("aria-selected", !email);
-    $("#tabEmail").tabIndex = email ? 0 : -1;
-    $("#tabCard").tabIndex = email ? -1 : 0;
-    $("#panelEmail").hidden = !email;
-    $("#panelCard").hidden = email;
-    if (email) stopScan();
+  /* Single sign-in method: email and password via Supabase Auth. */
+  function setTab() {
+    $("#tabEmail").setAttribute("aria-selected", "true");
+    $("#tabEmail").tabIndex = 0;
+    $("#panelEmail").hidden = false;
   }
-  $("#tabEmail").addEventListener("click", () => setTab("email"));
-  $("#tabCard").addEventListener("click", () => setTab("card"));
-  $(".tabs").addEventListener("keydown", e => {
-    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-      const next = $("#tabEmail").getAttribute("aria-selected") === "true" ? "card" : "email";
-      setTab(next);
-      $(next === "email" ? "#tabEmail" : "#tabCard").focus();
-    }
-  });
+  $("#tabEmail").addEventListener("click", setTab);
 
   /* Open / close */
   function resetForms() {
     $("#emailForm").reset();
-    $("#cardForm").reset();
     $("#emailMsg").textContent = "";
-    $("#cardMsg").textContent = "";
     $("#loginPassword").type = "password";
     $("#pwToggle").textContent = "Show";
     $("#pwToggle").setAttribute("aria-pressed", "false");
@@ -1022,89 +1007,7 @@ window.esstSupabase = window.ESST_SUPABASE_URL.startsWith("https://") && (window
     login({ email, password: pw }, msg);
   });
 
-  /* Student card: typed / card reader */
-  function loginWithCard(raw) {
-    const code = String(raw || "").trim();
-    const msg = $("#cardMsg");
-    msg.classList.remove("ok");
-    if (!CARD_RE.test(code)) {
-      msg.textContent = "That card number does not look right. Check it and try again.";
-      return false;
-    }
-    const password = $("#cardPassword").value;
-    if (password.length < 8) {
-      msg.textContent = "Card read. Now type your password and press Log in with card.";
-      $("#cardNumber").value = code;
-      stopScan();
-      $("#cardPassword").focus();
-      return true;
-    }
-    login({ card: code, password }, msg);
-    return true;
-  }
-  $("#cardForm").addEventListener("submit", e => {
-    e.preventDefault();
-    loginWithCard($("#cardNumber").value);
-  });
-
-  /* Student card: camera scan (QR code or barcode) */
-  function stopScan() {
-    clearInterval(scanTimer);
-    scanTimer = null;
-    if (stream) stream.getTracks().forEach(t => t.stop());
-    stream = null;
-    const v = $("#scanVideo");
-    v.srcObject = null;
-    v.hidden = true;
-    $("#scanFrame").hidden = true;
-    $("#scanHint").hidden = false;
-    $("#scanHint").textContent = "Hold the QR code or barcode of your student card in front of the camera.";
-    $("#scanBtnText").textContent = "Start camera";
-  }
-  async function startScan() {
-    const hint = $("#scanHint"), msg = $("#cardMsg");
-    msg.textContent = "";
-    if (!("BarcodeDetector" in window)) {
-      hint.textContent = "This browser cannot scan codes. Type your card number below instead.";
-      return;
-    }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      hint.textContent = "The camera needs a secure page (https). Type your card number below instead.";
-      return;
-    }
-    try {
-      const wanted = ["qr_code", "code_128", "code_39", "ean_13", "ean_8", "itf", "codabar", "data_matrix"];
-      const supported = await BarcodeDetector.getSupportedFormats();
-      const formats = wanted.filter(f => supported.includes(f));
-      const detector = new BarcodeDetector(formats.length ? { formats } : undefined);
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
-      const v = $("#scanVideo");
-      v.srcObject = stream;
-      await v.play();
-      v.hidden = false;
-      $("#scanFrame").hidden = false;
-      hint.hidden = true;
-      $("#scanBtnText").textContent = "Stop camera";
-      scanTimer = setInterval(async () => {
-        if (!stream) return;
-        try {
-          const codes = await detector.detect(v);
-          if (codes.length && stream) {
-            const raw = codes[0].rawValue;
-            if (!loginWithCard(raw)) { stopScan(); }
-          }
-        } catch (_) { /* a frame failed: try the next one */ }
-      }, 350);
-    } catch (err) {
-      stopScan();
-      hint.textContent = err && err.name === "NotAllowedError"
-        ? "Camera access was blocked. Allow it in your browser, or type your card number below."
-        : "No camera could be started. Type your card number below instead.";
-    }
-  }
-  $("#scanBtn").addEventListener("click", () => { stream ? stopScan() : startScan(); });
-
-  /* Log out */
+  function stopScan() {}\n\n  /* Log out */
   $("#logoutBtn").addEventListener("click", async () => {
     try { await api("/api/logout", {}); user = null; renderUser(); $("#adminPanel").hidden=true; dlg.close(); }
     catch (err) { $("#accountInfo").textContent = err.message; }
