@@ -331,3 +331,8 @@ dialog p{color:var(--muted);font-size:15px;margin-bottom:18px}
 .ticket-panel{box-shadow:none}
 @media (max-width:760px){.hero-seal{display:none}.hero{padding:56px 0}}
 @media (max-width:440px){.logo,.site-header.scrolled .logo{width:64px;height:36px}}
+
+
+/* Security: keep presentational rules out of HTML style attributes. */
+.icon-sprite { position: absolute; }
+.text-link-underline { text-decoration: underline; }
