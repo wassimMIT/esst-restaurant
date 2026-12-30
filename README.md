@@ -1,4 +1,4 @@
-# ESST Restaurant
+# Admin setup\n\nSee [SUPABASE_SETUP.md](SUPABASE_SETUP.md) for connecting the secure menu manager and photo uploads.\n\n# ESST Restaurant
 
 ![HTML5](https://img.shields.io/badge/HTML5-structure-orange)
 ![CSS3](https://img.shields.io/badge/CSS3-styles-blue)

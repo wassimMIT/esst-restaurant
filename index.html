@@ -206,6 +206,7 @@ textarea.field{resize:vertical;margin-top:14px}
 .site-footer li a:hover{color:#fff;text-decoration:underline}
 .copy{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:44px;padding-top:22px;border-top:1px solid rgba(255,255,255,.14);color:#93a5c6;font-size:14px}
 
+.admin-panel{margin:26px 0 32px;padding:26px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 16px 38px -30px rgba(4,31,74,.4)}.admin-heading{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;margin-bottom:22px}.admin-heading h3{font-size:27px;margin:5px 0}.admin-heading p:not(.eyebrow){color:var(--muted)}.admin-secure{padding:7px 12px;border-radius:999px;background:var(--ok-bg);color:var(--ok-ink);font-size:12px;font-weight:700;white-space:nowrap}.admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.admin-card{padding:20px;border:1px solid var(--line);border-radius:14px;background:#fbfcff;min-width:0}.admin-card h4{font:800 19px var(--head);margin-bottom:15px}.admin-card>.field{margin-bottom:12px}.admin-card>.btn{margin-top:8px}.admin-list{display:grid;gap:9px;margin-top:16px}.admin-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}.admin-row small{display:block;color:var(--muted)}.admin-row button{padding:7px 10px;border:1px solid #f0c8c5;border-radius:8px;color:#a52a22;font-size:13px;font-weight:700}.admin-dishes{margin-top:18px}.admin-message{min-height:24px;margin-top:12px;color:var(--accent);font-weight:600}@media(max-width:760px){.admin-grid{grid-template-columns:1fr}.admin-heading{flex-direction:column}.admin-panel{padding:18px}}
 /* ============ Log in dialog ============ */
 dialog{margin:auto;border:0;border-radius:16px;padding:28px;width:min(420px,92vw);background:#fff;color:var(--ink);box-shadow:0 30px 80px -20px rgba(0,0,0,.5)}
 dialog::backdrop{background:rgba(var(--deeper-rgb),.6)}
@@ -433,7 +434,12 @@ dialog p{color:var(--muted);font-size:15px;margin-bottom:18px}
   <div class="wrap">
     <p class="eyebrow">Today's menu</p>
     <h2>Pick it. Tap +. Done.</h2>
-    <div class="chips" id="chips" role="group" aria-label="Menu categories"></div>
+    <div class="chips" id="chips" role="group" aria-label="Menu categories"></div><section class="admin-panel" id="adminPanel" hidden aria-labelledby="adminHeading">
+<div class="admin-heading"><div><p class="eyebrow">Restricted access</p><h3 id="adminHeading">Menu administration</h3><p>Changes are saved to the ESST database and shown to students.</p></div><span class="admin-secure">Administrator access</span></div>
+<div class="admin-grid">
+<form id="categoryForm" class="admin-card"><h4>Categories</h4><label class="label" for="newCategory">New category name</label><input class="field" id="newCategory" maxlength="60" required placeholder="e.g. Desserts"><button class="btn btn-primary" type="submit">Add category</button><div id="adminCategories" class="admin-list"></div></form>
+<form id="dishForm" class="admin-card"><h4>Add a plate</h4><label class="label" for="dishName">Plate name</label><input class="field" id="dishName" maxlength="120" required><label class="label" for="dishCategory">Category</label><select class="field" id="dishCategory" required></select><label class="label" for="dishPrice">Price (DA)</label><input class="field" id="dishPrice" type="number" min="1" max="1000000" required><label class="label" for="dishDescription">Description</label><textarea class="field" id="dishDescription" rows="2" maxlength="1000"></textarea><label class="label" for="dishPhoto">Plate photo</label><input class="field" id="dishPhoto" type="file" accept="image/jpeg,image/png,image/webp" required><p class="hint">JPG, PNG or WebP · maximum 5 MB.</p><button class="btn btn-primary" id="saveDishBtn" type="submit">Upload photo &amp; add plate</button></form>
+</div><div class="admin-card admin-dishes"><h4>Existing plates</h4><div id="adminDishes" class="admin-list"></div></div><p class="admin-message" id="adminMessage" role="status" aria-live="polite"></p></section>
 
     <div class="menu-layout">
       <div class="dishes" id="dishes"></div>
@@ -594,15 +600,15 @@ dialog p{color:var(--muted);font-size:15px;margin-bottom:18px}
       </form>
     </div>
 
-    <p class="demo-note"><strong>Aperçu : n’entrez pas de vrais identifiants.</strong> Un faux e-mail et 8 caractères suffisent.</p>
-    <p class="demo-note">Accounts are created by the school. Ask the administration if you cannot log in.</p>
+    <p class="demo-note">Sign in with the ESST account created by the school. Contact the administration if you cannot log in.</p>
+    <p class="demo-note">The secure account service must be connected to the ESST Supabase project.</p>
   </div>
 
   <!-- Shown when somebody is logged in -->
   <div id="accountView" hidden>
     <h3 id="accountTitle">You are logged in</h3>
     <p id="accountInfo"></p>
-    <p id="adminLink" hidden><a class="btn btn-ghost block" href="/admin">Manage the menu</a></p>
+    <p id="adminLink" hidden><a class="btn btn-ghost block" href="#adminPanel" id="openAdminPanel">Manage the menu</a></p>
     <div class="dlg-actions">
       <button class="btn btn-primary" id="logoutBtn" type="button">Log out</button>
       <button class="btn btn-light" type="button" data-close>Close</button>
@@ -610,16 +616,14 @@ dialog p{color:var(--muted);font-size:15px;margin-bottom:18px}
   </div>
 </dialog>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-/* Aperçu : faux serveur, rien n'est envoyé */
-(()=>{let user={},n=0;const prices={};
-window.fetch=async(path,opt)=>{const b=opt&&opt.body?JSON.parse(opt.body):null;
-const res=(d,ok=true)=>({ok,json:async()=>d});
-if(path==="/api/me")return res(user);
-if(path==="/api/login")return res(user={email:"demo@esst-sup.com",name:"Demo",role:"student",method:"email"});
-if(path==="/api/logout"){user={};return res({});}
-if(path==="/api/orders"){let t=0;document.querySelectorAll("#trayList li").forEach(li=>{t+=parseInt(li.querySelector("small").textContent.replace(/\D/g,""),10)*Number(li.querySelector("b").textContent)});return res({id:"E"+(101+n++),pickup:"11:30",total:t});}
-return res({error:"Indisponible dans l’aperçu."},false);};})();
+/* Browser-safe Supabase configuration. Never use a service_role or secret key here. */
+window.ESST_SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
+window.ESST_SUPABASE_ANON_KEY = "YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY";
+window.esstSupabase = window.ESST_SUPABASE_URL.startsWith("https://") && window.ESST_SUPABASE_ANON_KEY.startsWith("eyJ")
+ ? window.supabase.createClient(window.ESST_SUPABASE_URL,window.ESST_SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})
+ : null;
 </script>
 <script>
 (() => {
@@ -637,19 +641,19 @@ return res({error:"Indisponible dans l’aperçu."},false);};})();
      To add a dish: copy one line, give it a unique id, and put a photo in images/<id>.jpg */
   const CATS = ["Sandwiches", "Pizza & Snacks", "Drinks"];
   const MENU = [
-    { id: "ham-cheese",  name: "Ham & Cheese",       cat: "Sandwiches",     price: 400, prep: 8,  desc: "Ham, cream cheese and chives on fresh bread." },
-    { id: "tuna-sand",   name: "Tuna Sandwich",      cat: "Sandwiches",     price: 350, prep: 8,  desc: "Tuna, tomato, lettuce and a squeeze of lemon." },
-    { id: "panini",      name: "Chicken Panini",     cat: "Sandwiches",     price: 550, prep: 10, desc: "Grilled chicken and melted cheese, pressed hot." },
-    { id: "margherita",  name: "Margherita Pizza",   cat: "Pizza & Snacks", price: 800, prep: 15, desc: "Tomato sauce, mozzarella and fresh basil." },
-    { id: "pepperoni",   name: "Pepperoni Pizza",    cat: "Pizza & Snacks", price: 900, prep: 15, desc: "Mozzarella and pepperoni slices." },
-    { id: "four-cheese", name: "Four Cheese Pizza",  cat: "Pizza & Snacks", price: 950, prep: 15, desc: "Mozzarella, emmental and two more cheeses." },
-    { id: "wings",       name: "Chicken Wings",      cat: "Pizza & Snacks", price: 600, prep: 12, desc: "Crispy wings with a spicy glaze.", spicy: true },
-    { id: "mozza-sticks",name: "Mozzarella Sticks",  cat: "Pizza & Snacks", price: 450, prep: 8,  desc: "Golden outside, stretchy inside." },
-    { id: "water",       name: "Water",              cat: "Drinks",         price: 50,  prep: 1,  desc: "Fresh bottled water." },
-    { id: "orange-juice",name: "Orange Juice",       cat: "Drinks",         price: 150, prep: 3,  desc: "Squeezed to order." },
-    { id: "soda",        name: "Soda",               cat: "Drinks",         price: 120, prep: 1,  desc: "Cold can of your choice." },
-    { id: "coffee",      name: "Coffee",             cat: "Drinks",         price: 100, prep: 3,  desc: "Strong and hot." },
-    { id: "mint-tea",    name: "Mint Tea",           cat: "Drinks",         price: 80,  prep: 4,  desc: "Fresh mint, lightly sweet." },
+    { id: "ham-cheese",  name: "Ham & Cheese",       cat: "Sandwiches",     price: 400, prep: 8,  desc: "Ham, cream cheese and chives on fresh bread.", image: "https://images.unsplash.com/photo-1553909489-cd47e0ef937f?auto=format&fit=crop&w=900&q=85" },
+    { id: "tuna-sand",   name: "Tuna Sandwich",      cat: "Sandwiches",     price: 350, prep: 8,  desc: "Tuna, tomato, lettuce and a squeeze of lemon.", image: "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=900&q=85" },
+    { id: "panini",      name: "Chicken Panini",     cat: "Sandwiches",     price: 550, prep: 10, desc: "Grilled chicken and melted cheese, pressed hot.", image: "https://images.unsplash.com/photo-1606755962773-d324e0a13086?auto=format&fit=crop&w=900&q=85" },
+    { id: "margherita",  name: "Margherita Pizza",   cat: "Pizza & Snacks", price: 800, prep: 15, desc: "Tomato sauce, mozzarella and fresh basil.", image: "https://images.unsplash.com/photo-1579751626657-72bc17010498?auto=format&fit=crop&w=900&q=85" },
+    { id: "pepperoni",   name: "Pepperoni Pizza",    cat: "Pizza & Snacks", price: 900, prep: 15, desc: "Mozzarella and pepperoni slices.", image: "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=900&q=85" },
+    { id: "four-cheese", name: "Four Cheese Pizza",  cat: "Pizza & Snacks", price: 950, prep: 15, desc: "Mozzarella, emmental and two more cheeses.", image: "https://images.unsplash.com/photo-1571407970349-bc81e7e96d47?auto=format&fit=crop&w=900&q=85" },
+    { id: "wings",       name: "Chicken Wings",      cat: "Pizza & Snacks", price: 600, prep: 12, desc: "Crispy wings with a spicy glaze.", spicy: true, image: "https://images.unsplash.com/photo-1527477396000-e27163b481c2?auto=format&fit=crop&w=900&q=85" },
+    { id: "mozza-sticks",name: "Mozzarella Sticks",  cat: "Pizza & Snacks", price: 450, prep: 8,  desc: "Golden outside, stretchy inside.", image: "https://images.unsplash.com/photo-1548340748-6d2b7d7da280?auto=format&fit=crop&w=900&q=85" },
+    { id: "water",       name: "Water",              cat: "Drinks",         price: 50,  prep: 1,  desc: "Fresh bottled water.", image: "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?auto=format&fit=crop&w=900&q=85" },
+    { id: "orange-juice",name: "Orange Juice",       cat: "Drinks",         price: 150, prep: 3,  desc: "Squeezed to order.", image: "https://images.unsplash.com/photo-1600271886742-f049cd451bba?auto=format&fit=crop&w=900&q=85" },
+    { id: "soda",        name: "Soda",               cat: "Drinks",         price: 120, prep: 1,  desc: "Cold can of your choice.", image: "https://images.unsplash.com/photo-1513558161293-cdasd6b7f1e7?auto=format&fit=crop&w=900&q=85" },
+    { id: "coffee",      name: "Coffee",             cat: "Drinks",         price: 100, prep: 3,  desc: "Strong and hot.", image: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=900&q=85" },
+    { id: "mint-tea",    name: "Mint Tea",           cat: "Drinks",         price: 80,  prep: 4,  desc: "Fresh mint, lightly sweet.", image: "https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=900&q=85" },
   ];
   let byId = Object.fromEntries(MENU.map(d => [d.id, d]));
   const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -778,14 +782,15 @@ return res({error:"Indisponible dans l’aperçu."},false);};})();
 
   /* ---------- Server ---------- */
   let user = null;
-  async function api(path, body) {
-    let r, data;
-    try {
-      r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
-      data = await r.json();
-    } catch { throw new Error("The server cannot be reached. Try again."); }
-    if (!r.ok) throw new Error(data.error || "Something went wrong. Try again.");
-    return data;
+  async function api(path,body){
+    const sb=window.esstSupabase;if(!sb)throw new Error("Supabase is not connected. Add the project URL and publishable key in the configuration block in index.html.");
+    const fail=e=>{if(e)throw new Error(e.message||"The request failed.");};
+    if(path==="/api/login"){const {data,error}=await sb.auth.signInWithPassword({email:body.email,password:body.password});fail(error);const {data:p,error:pe}=await sb.from("profiles").select("full_name,role").eq("id",data.user.id).single();fail(pe);return {email:data.user.email,name:p.full_name||data.user.email.split("@")[0],role:p.role,method:"email"};}
+    if(path==="/api/logout"){const {error}=await sb.auth.signOut();fail(error);return {};}
+    if(path==="/api/me"){const {data:{user:u},error}=await sb.auth.getUser();if(error&&error.name!=="AuthSessionMissingError")fail(error);if(!u)return {};const {data:p,error:pe}=await sb.from("profiles").select("full_name,role").eq("id",u.id).single();fail(pe);return {email:u.email,name:p.full_name||u.email.split("@")[0],role:p.role,method:"email"};}
+    if(path==="/api/menu"){const [{data:c,error:ce},{data:d,error:de}]=await Promise.all([sb.from("menu_categories").select("id,name,sort_order").eq("is_active",true).order("sort_order"),sb.from("menu_items").select("id,name,description,price_da,image_url,category_id,menu_categories(name)").eq("is_available",true).order("name")]);fail(ce);fail(de);return {categories:c.map(x=>x.name),dishes:d.map(x=>({id:x.id,name:x.name,cat:x.menu_categories.name,price:x.price_da,prep:10,desc:x.description,image:x.image_url}))};}
+    if(path==="/api/orders"){const {data,error}=await sb.rpc("place_order",{p_items:body.items,p_note:body.note||""});fail(error);const o=Array.isArray(data)?data[0]:data;return {id:String(o.order_id).slice(0,8).toUpperCase(),pickup:"11:30 AM",total:o.total_da};}
+    throw new Error("Unsupported request.");
   }
 
   /* ---------- State ---------- */
@@ -987,7 +992,7 @@ return res({error:"Indisponible dans l’aperçu."},false);};})();
     const u = currentUser();
     $("#loginView").hidden = !!u;
     $("#accountView").hidden = !u;
-    $("#adminLink").hidden = u?.role !== "admin";
+    $("#adminLink").hidden = u?.role !== "admin";\n    $("#adminPanel").hidden = u?.role !== "admin";\n    if(u?.role==="admin") refreshAdminPanel().catch(err=>setAdminMessage(err.message));
     if (u) {
       $("#accountInfo").textContent = u.method === "card"
         ? `Student card ${u.card}`
@@ -999,7 +1004,7 @@ return res({error:"Indisponible dans l’aperçu."},false);};})();
     if (typeof dlg.showModal === "function" && !dlg.open) dlg.showModal();
     if (!u) $("#loginEmail").focus();
   }
-  $("#loginBtn").addEventListener("click", openLogin);
+  $("#loginBtn").addEventListener("click", openLogin);\n  $("#openAdminPanel").addEventListener("click",e=>{e.preventDefault();dlg.close();$("#adminPanel").hidden=false;$("#adminPanel").scrollIntoView({behavior:"smooth",block:"start"});refreshAdminPanel().catch(err=>setAdminMessage(err.message));});
   $("#footLogin").addEventListener("click", e => { e.preventDefault(); openLogin(); });
   $$("[data-close]", dlg).forEach(b => b.addEventListener("click", () => dlg.close()));
   dlg.addEventListener("close", () => { stopScan(); resetForms(); });
@@ -1124,7 +1129,7 @@ return res({error:"Indisponible dans l’aperçu."},false);};})();
 
   /* Log out */
   $("#logoutBtn").addEventListener("click", async () => {
-    try { await api("/api/logout", {}); user = null; renderUser(); dlg.close(); }
+    try { await api("/api/logout", {}); user = null; renderUser(); $("#adminPanel").hidden=true; dlg.close(); }
     catch (err) { $("#accountInfo").textContent = err.message; }
   });
 
@@ -1160,6 +1165,14 @@ return res({error:"Indisponible dans l’aperçu."},false);};})();
   }
   window.addEventListener("scroll", queueHeaderUpdate, { passive: true });
   window.addEventListener("resize", queueHeaderUpdate, { passive: true });
+
+
+  function setAdminMessage(m){const el=$("#adminMessage");if(el)el.textContent=m||"";}
+  async function refreshAdminPanel(){if(user?.role!=="admin")return;const sb=window.esstSupabase;if(!sb)throw new Error("Supabase is not configured.");const [{data:c,error:ce},{data:d,error:de}]=await Promise.all([sb.from("menu_categories").select("id,name,sort_order").order("sort_order"),sb.from("menu_items").select("id,name,price_da,category_id,menu_categories(name)").order("name")]);if(ce)throw ce;if(de)throw de;$("#dishCategory").innerHTML=c.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");$("#adminCategories").innerHTML=c.map(x=>'<div class="admin-row"><span>'+esc(x.name)+'</span><button type="button" data-delete-category="'+esc(x.id)+'">Delete</button></div>').join("")||'<p class="hint">No categories yet.</p>';$("#adminDishes").innerHTML=d.map(x=>'<div class="admin-row"><span><strong>'+esc(x.name)+'</strong><small>'+esc(x.menu_categories?.name||"Uncategorised")+' · '+fmt(x.price_da)+'</small></span><button type="button" data-delete-dish="'+esc(x.id)+'">Delete</button></div>').join("")||'<p class="hint">No plates yet.</p>';}
+  $("#categoryForm").addEventListener("submit",async e=>{e.preventDefault();setAdminMessage("");if(user?.role!=="admin")return setAdminMessage("Administrator access required.");const name=$("#newCategory").value.trim();if(!name)return;const {error}=await window.esstSupabase.from("menu_categories").insert({name,sort_order:Date.now()});if(error)return setAdminMessage(error.message);$("#newCategory").value="";await refreshAdminPanel();await reloadMenu();setAdminMessage("Category added.");});
+  $("#dishForm").addEventListener("submit",async e=>{e.preventDefault();setAdminMessage("");if(user?.role!=="admin")return setAdminMessage("Administrator access required.");const btn=$("#saveDishBtn"),file=$("#dishPhoto").files[0];if(!file)return setAdminMessage("Choose a photo first.");if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)return setAdminMessage("Use JPG, PNG or WebP up to 5 MB.");btn.disabled=true;try{const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg",path=crypto.randomUUID()+"."+ext;const {error:ue}=await window.esstSupabase.storage.from("menu-photos").upload(path,file,{contentType:file.type,upsert:false});if(ue)throw ue;const {data:{publicUrl}}=window.esstSupabase.storage.from("menu-photos").getPublicUrl(path);const name=$("#dishName").value.trim(),slug=name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+Date.now().toString(36);const {error}=await window.esstSupabase.from("menu_items").insert({category_id:$("#dishCategory").value,slug,name,description:$("#dishDescription").value.trim(),price_da:Number($("#dishPrice").value),image_url:publicUrl});if(error)throw error;$("#dishForm").reset();await refreshAdminPanel();await reloadMenu();setAdminMessage("Plate and photo added.");}catch(err){setAdminMessage(err.message||"Could not save the plate.");}finally{btn.disabled=false;}});
+  $("#adminPanel").addEventListener("click",async e=>{const c=e.target.closest("[data-delete-category]"),d=e.target.closest("[data-delete-dish]");if(!c&&!d)return;if(user?.role!=="admin")return setAdminMessage("Administrator access required.");const isCat=!!c,id=(c||d).dataset[isCat?"deleteCategory":"deleteDish"];if(!confirm("Delete this "+(isCat?"category":"plate")+"? This cannot be undone."))return;const {error}=await window.esstSupabase.from(isCat?"menu_categories":"menu_items").delete().eq("id",id);if(error)return setAdminMessage(isCat?"This category still contains plates. Delete its plates first.":error.message);await refreshAdminPanel();await reloadMenu();setAdminMessage("Deleted successfully.");});
+  async function reloadMenu(){const m=await api("/api/menu");MENU.splice(0,MENU.length,...m.dishes);CATS.splice(0,CATS.length,...m.categories);byId=Object.fromEntries(MENU.map(d=>[d.id,d]));cart=Object.fromEntries(Object.entries(cart).filter(([id])=>byId[id]));renderChips();renderDishes();renderTray();}
 
   /* ---------- Start ---------- */
   $("#year").textContent = new Date().getFullYear();
