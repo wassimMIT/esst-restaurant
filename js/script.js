@@ -6,8 +6,6 @@
   document.querySelectorAll(".logo img").forEach(i => { if (i.complete && !i.naturalWidth) i.remove(); });
 
   /* ---------- Settings you can change ---------- */
-  const OPEN = { from: "07:30", to: "17:00", days: [0, 1, 2, 3, 4] }; // 0 = Sunday ... 4 = Thursday
-  const ENFORCE_OPEN_DAYS = true; // set to false while testing on Friday or Saturday
 
   /* ---------- Menu data (prices are SAMPLE values, replace with yours) ----------
      To add a dish: copy one line, give it a unique id, and put a photo in images/<id>.jpg */
@@ -174,9 +172,7 @@
   const cartCount = () => cartIds().reduce((s, id) => s + cart[id], 0);
   const cartTotal = () => cartIds().reduce((s, id) => s + byId[id].price * cart[id], 0);
   const prepTime = () => Math.max(10, ...cartIds().map(id => byId[id].prep));
-  const isOpenToday = () => !ENFORCE_OPEN_DAYS || OPEN.days.includes(new Date().getDay());
   const PICKUP = "11:30";
-  const tooLate = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + prepTime() > toMin(PICKUP); };
 
   /* ---------- Rendering ---------- */
   function renderChips() {
@@ -250,8 +246,6 @@
     $("#total").textContent = fmt(cartTotal());
     let msg = "", ok = false;
     if (!cartIds().length) msg = "Add a dish to your tray";
-    else if (!isOpenToday()) msg = "We are closed today (open Sun\u2013Thu)";
-    else if (tooLate()) msg = "Orders for today are closed";
     else { ok = true; msg = `Ready at ${PICKUP} AM`; }
     $("#status").className = "status" + (ok ? " ok" : "");
     $("#statusText").textContent = msg;
