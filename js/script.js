@@ -423,7 +423,7 @@
       }
     });
   }, { rootMargin: "-40% 0px -55% 0px" });
-  ["how", "menu", "hours"].forEach(id => io.observe(document.getElementById(id)));
+  ["how", "menu", "pickup-location"].forEach(id => io.observe(document.getElementById(id)));
 
   /* Header: reading-progress line and "scrolled" look */
   const siteHeader = document.querySelector(".site-header");
