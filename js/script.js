@@ -173,6 +173,7 @@
   const cartTotal = () => cartIds().reduce((s, id) => s + byId[id].price * cart[id], 0);
   const prepTime = () => Math.max(10, ...cartIds().map(id => byId[id].prep));
   const PICKUP = "11:30";
+  let menuReady = false;
 
   /* ---------- Rendering ---------- */
   function renderChips() {
@@ -245,7 +246,8 @@
   function validate() {
     $("#total").textContent = fmt(cartTotal());
     let msg = "", ok = false;
-    if (!cartIds().length) msg = "Add a dish to your tray";
+    if (!menuReady) msg = "Loading the menu…";
+    else if (!cartIds().length) msg = "Add a dish to your tray";
     else { ok = true; msg = `Ready at ${PICKUP} AM`; }
     $("#status").className = "status" + (ok ? " ok" : "");
     $("#statusText").textContent = msg;
@@ -278,9 +280,17 @@
     const btn = $("#placeOrder");
     btn.disabled = true;
     try {
+      if (!menuReady) await reloadMenu();
+      const ids = cartIds();
+      if (!ids.length) throw new Error("Please add a dish from the loaded menu and try again.");
+      const validId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      if (ids.some(id => !validId.test(id))) {
+        cart = {}; store.set("esst_cart", cart); renderTray();
+        throw new Error("Your tray had outdated dish IDs. Please add your dishes again.");
+      }
       const order = await api("/api/orders", {
         note: $("#note").value,
-        items: cartIds().map(id => ({ id, qty: cart[id] }))
+        items: ids.map(id => ({ id, qty: Number(cart[id]) }))
       });
       cart = {};
       store.set("esst_cart", cart);
@@ -480,7 +490,7 @@
   $("#categoryForm").addEventListener("submit",async e=>{e.preventDefault();setAdminMessage("");if(user?.role!=="admin")return setAdminMessage("Administrator access required.");const form=e.currentTarget,btn=form.querySelector("button[type=submit]"),name=$("#newCategory").value.trim();if(!name)return;btn.disabled=true;try{const {error}=await window.esstSupabase.from("menu_categories").insert({name,sort_order:0});if(error)throw error;form.reset();await refreshAdminPanel();await reloadMenu();setAdminMessage("Category added.");}catch(err){setAdminMessage(err.message||"Could not add category.");}finally{btn.disabled=false;}});
   $("#dishForm").addEventListener("submit",async e=>{e.preventDefault();setAdminMessage("");if(user?.role!=="admin")return setAdminMessage("Administrator access required.");const btn=$("#saveDishBtn"),file=$("#dishPhoto").files[0];if(!file)return setAdminMessage("Choose a photo first.");if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)return setAdminMessage("Use JPG, PNG or WebP up to 5 MB.");btn.disabled=true;try{const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg",path=crypto.randomUUID()+"."+ext;const {error:ue}=await window.esstSupabase.storage.from("menu-photos").upload(path,file,{contentType:file.type,upsert:false});if(ue)throw ue;const {data:{publicUrl}}=window.esstSupabase.storage.from("menu-photos").getPublicUrl(path);const name=$("#dishName").value.trim(),slug=name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+Date.now().toString(36);const {error}=await window.esstSupabase.from("menu_items").insert({category_id:$("#dishCategory").value,slug,name,description:$("#dishDescription").value.trim(),price_da:Number($("#dishPrice").value),image_url:publicUrl});if(error)throw error;$("#dishForm").reset();await refreshAdminPanel();await reloadMenu();setAdminMessage("Plate and photo added.");}catch(err){setAdminMessage(err.message||"Could not save the plate.");}finally{btn.disabled=false;}});
   $("#adminPanel").addEventListener("click",async e=>{const c=e.target.closest("[data-delete-category]"),d=e.target.closest("[data-delete-dish]");if(!c&&!d)return;if(user?.role!=="admin")return setAdminMessage("Administrator access required.");const isCat=!!c,id=(c||d).dataset[isCat?"deleteCategory":"deleteDish"];if(!confirm("Delete this "+(isCat?"category":"plate")+"? This cannot be undone."))return;try{let photoPath=null;if(!isCat){const {data:item,error:readError}=await window.esstSupabase.from("menu_items").select("image_url").eq("id",id).single();if(readError)throw readError;const url=item?.image_url||"";const marker="/storage/v1/object/public/menu-photos/";const pos=url.indexOf(marker);if(pos>=0)photoPath=decodeURIComponent(url.slice(pos+marker.length).split("?")[0]);}const {error}=await window.esstSupabase.from(isCat?"menu_categories":"menu_items").delete().eq("id",id);if(error)throw error;if(photoPath){const {error:photoError}=await window.esstSupabase.storage.from("menu-photos").remove([photoPath]);if(photoError)setAdminMessage("Plate deleted, but its photo could not be removed: "+photoError.message);}await refreshAdminPanel();await reloadMenu();if(!photoPath||!$("#adminMessage").textContent) setAdminMessage("Deleted successfully.");}catch(err){setAdminMessage(isCat?"Could not delete category: "+err.message:err.message||"Could not delete plate.");}});
-  async function reloadMenu(){const m=await api("/api/menu");if(m.dishes?.length){MENU.splice(0,MENU.length,...m.dishes);CATS.splice(0,CATS.length,...(m.categories?.length?m.categories:[...new Set(m.dishes.map(d=>d.cat))]));}byId=Object.fromEntries(MENU.map(d=>[d.id,d]));cart=Object.fromEntries(Object.entries(cart).filter(([id])=>byId[id]));renderChips();renderDishes();renderTray();}
+  async function reloadMenu(){const m=await api("/api/menu");if(!m.dishes?.length)throw new Error("No active dishes are available in the database.");MENU.splice(0,MENU.length,...m.dishes);CATS.splice(0,CATS.length,...(m.categories?.length?m.categories:[...new Set(m.dishes.map(d=>d.cat))]));byId=Object.fromEntries(MENU.map(d=>[d.id,d]));cart=Object.fromEntries(Object.entries(cart).filter(([id])=>byId[id]));menuReady=true;renderChips();renderDishes();renderTray();}
 
   /* ---------- Start ---------- */
   $("#year").textContent = new Date().getFullYear();
@@ -490,14 +500,11 @@
   renderTray();
   updateHeader();
   api("/api/me").then(u => { user = u.email ? u : null; renderUser(); }).catch(() => {});
-  /* Prices come from the database */
-  api("/api/menu").then(m => {
-    /* Keep the built-in menu visible when the database has no active plates yet. */
-    if (m.dishes?.length) {
-      MENU.splice(0, MENU.length, ...m.dishes);
-      CATS.splice(0, CATS.length, ...(m.categories?.length ? m.categories : [...new Set(m.dishes.map(d => d.cat))]));
-    }
-    byId = Object.fromEntries(MENU.map(d => [d.id, d]));
-    renderChips(); renderDishes(); renderTray();
-  }).catch(() => {});
+  /* Load the database menu before enabling orders; sample menu IDs are not valid order IDs. */
+  reloadMenu().catch(err => {
+    menuReady = false;
+    $("#status").className = "status";
+    $("#statusText").textContent = err.message || "Could not load the menu. Please refresh.";
+    $("#placeOrder").disabled = true;
+  });
 })();
