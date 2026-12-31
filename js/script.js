@@ -453,7 +453,7 @@
   $("#categoryForm").addEventListener("submit",async e=>{e.preventDefault();setAdminMessage("");if(user?.role!=="admin")return setAdminMessage("Administrator access required.");const name=$("#newCategory").value.trim();if(!name)return;const {error}=await window.esstSupabase.from("menu_categories").insert({name,sort_order:0});if(error)return setAdminMessage(error.message);$("#newCategory").value="";await refreshAdminPanel();await reloadMenu();setAdminMessage("Category added.");});
   $("#dishForm").addEventListener("submit",async e=>{e.preventDefault();setAdminMessage("");if(user?.role!=="admin")return setAdminMessage("Administrator access required.");const btn=$("#saveDishBtn"),file=$("#dishPhoto").files[0];if(!file)return setAdminMessage("Choose a photo first.");if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)return setAdminMessage("Use JPG, PNG or WebP up to 5 MB.");btn.disabled=true;try{const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg",path=crypto.randomUUID()+"."+ext;const {error:ue}=await window.esstSupabase.storage.from("menu-photos").upload(path,file,{contentType:file.type,upsert:false});if(ue)throw ue;const {data:{publicUrl}}=window.esstSupabase.storage.from("menu-photos").getPublicUrl(path);const name=$("#dishName").value.trim(),slug=name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+Date.now().toString(36);const {error}=await window.esstSupabase.from("menu_items").insert({category_id:$("#dishCategory").value,slug,name,description:$("#dishDescription").value.trim(),price_da:Number($("#dishPrice").value),image_url:publicUrl});if(error)throw error;$("#dishForm").reset();await refreshAdminPanel();await reloadMenu();setAdminMessage("Plate and photo added.");}catch(err){setAdminMessage(err.message||"Could not save the plate.");}finally{btn.disabled=false;}});
   $("#adminPanel").addEventListener("click",async e=>{const c=e.target.closest("[data-delete-category]"),d=e.target.closest("[data-delete-dish]");if(!c&&!d)return;if(user?.role!=="admin")return setAdminMessage("Administrator access required.");const isCat=!!c,id=(c||d).dataset[isCat?"deleteCategory":"deleteDish"];if(!confirm("Delete this "+(isCat?"category":"plate")+"? This cannot be undone."))return;const {error}=await window.esstSupabase.from(isCat?"menu_categories":"menu_items").delete().eq("id",id);if(error)return setAdminMessage(isCat?"This category still contains plates. Delete its plates first.":error.message);await refreshAdminPanel();await reloadMenu();setAdminMessage("Deleted successfully.");});
-  async function reloadMenu(){const m=await api("/api/menu");MENU.splice(0,MENU.length,...m.dishes);CATS.splice(0,CATS.length,...m.categories);byId=Object.fromEntries(MENU.map(d=>[d.id,d]));cart=Object.fromEntries(Object.entries(cart).filter(([id])=>byId[id]));renderChips();renderDishes();renderTray();}
+  async function reloadMenu(){const m=await api("/api/menu");if(m.dishes?.length){MENU.splice(0,MENU.length,...m.dishes);CATS.splice(0,CATS.length,...(m.categories?.length?m.categories:[...new Set(m.dishes.map(d=>d.cat))]));}byId=Object.fromEntries(MENU.map(d=>[d.id,d]));cart=Object.fromEntries(Object.entries(cart).filter(([id])=>byId[id]));renderChips();renderDishes();renderTray();}
 
   /* ---------- Start ---------- */
   $("#year").textContent = new Date().getFullYear();
@@ -465,8 +465,11 @@
   api("/api/me").then(u => { user = u.email ? u : null; renderUser(); }).catch(() => {});
   /* Prices come from the database */
   api("/api/menu").then(m => {
-    MENU.splice(0, MENU.length, ...m.dishes);
-    CATS.splice(0, CATS.length, ...m.categories);
+    /* Keep the built-in menu visible when the database has no active plates yet. */
+    if (m.dishes?.length) {
+      MENU.splice(0, MENU.length, ...m.dishes);
+      CATS.splice(0, CATS.length, ...(m.categories?.length ? m.categories : [...new Set(m.dishes.map(d => d.cat))]));
+    }
     byId = Object.fromEntries(MENU.map(d => [d.id, d]));
     renderChips(); renderDishes(); renderTray();
   }).catch(() => {});
