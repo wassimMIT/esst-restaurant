@@ -370,6 +370,7 @@
   }
   $("#loginBtn").addEventListener("click", openLogin);
   $("#openAdminPanel").addEventListener("click",e=>{e.preventDefault();dlg.close();$("#adminPanel").hidden=false;$("#adminPanel").scrollIntoView({behavior:"smooth",block:"start"});refreshAdminPanel().catch(err=>setAdminMessage(err.message));});
+  $("#openAdminLogs").addEventListener("click",e=>{e.preventDefault();dlg.close();$("#adminPanel").hidden=false;refreshAdminPanel().catch(err=>setAdminMessage(err.message));$("#adminPanel").scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("#adminOrders").scrollIntoView({behavior:"smooth",block:"start"}),180);});
   $("#footLogin").addEventListener("click", e => { e.preventDefault(); openLogin(); });
   $$("[data-close]", dlg).forEach(b => b.addEventListener("click", () => dlg.close()));
   dlg.addEventListener("close", () => { stopScan(); resetForms(); });
