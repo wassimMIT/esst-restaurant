@@ -352,3 +352,7 @@ dialog p{color:var(--muted);font-size:15px;margin-bottom:18px}
 .location-only .info-cards{width:100%}
 .location-only .info{min-height:190px}
 @media(max-width:760px){.location-only{grid-template-columns:1fr;gap:24px}}
+
+
+/* ============ Admin student order history ============ */
+.admin-orders{margin-top:18px}.admin-orders-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}.admin-orders-head h4{margin-bottom:5px}.admin-orders-head .hint{margin:0}.admin-orders-list{display:grid;gap:12px;margin-top:16px}.order-log{border:1px solid var(--line);border-radius:12px;padding:15px;background:#fff}.order-log-top,.order-log-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px}.order-log-top small,.order-id{display:block;color:var(--muted);font-size:12px;margin-top:4px}.order-status{font-size:12px;font-weight:700;text-transform:capitalize;padding:5px 9px;border-radius:999px;background:var(--tint);color:var(--accent)}.order-log ul{list-style:none;padding:10px 0;margin:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);display:grid;gap:7px}.order-log li{display:flex;justify-content:space-between;gap:12px;font-size:14px}.order-log-bottom{font-size:14px}.order-log-bottom strong{font-size:17px;color:var(--accent)}.order-note{font-size:13px;color:var(--muted);margin:8px 0}.order-id{margin-top:8px}
