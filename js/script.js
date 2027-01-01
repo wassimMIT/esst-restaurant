@@ -20,6 +20,8 @@
   };
 
   const api = window.ESST_DATA_API;
+  let user = null;
+  let byId = Object.fromEntries(MENU.map(d => [d.id, d]));
 
   /* ---------- State ---------- */
   let cart = store.get("esst_cart", {});
