@@ -44,5 +44,5 @@ select ok(not has_function_privilege('anon', 'public.is_admin()', 'EXECUTE'),
 select ok(has_function_privilege('authenticated', 'public.place_order(jsonb,text)', 'EXECUTE'),
   'signed-in users can call the protected order RPC');
 
-select * from finish();
+select finish();
 rollback;
