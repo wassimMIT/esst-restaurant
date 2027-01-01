@@ -488,48 +488,6 @@
   }
   $("#refreshOrdersBtn").addEventListener("click",()=>refreshAdminOrders().catch(err=>setAdminMessage("Could not load order history: "+err.message)));
 
-  /* ---------- Administrator-managed site header background ---------- */
-  const HEADER_BACKGROUND_PATH = "site-header-background.jpg";
-  const HEADER_BACKGROUND_URL = "https://zjmcsetvflfsuahqdxkt.supabase.co/storage/v1/object/public/menu-photos/" + HEADER_BACKGROUND_PATH;
-  function applyHeaderBackground(url) {
-    const header = document.querySelector(".site-header");
-    const preview = $("#headerBackgroundPreview");
-    if (url) {
-      header.style.setProperty("--nav-photo", 'url("' + url.replace(/["\\\\]/g, "") + '")');
-      if (preview) preview.style.backgroundImage = 'linear-gradient(110deg,rgba(4,24,58,.48),rgba(4,47,110,.24)),url("' + url.replace(/["\\\\]/g, "") + '")';
-    } else {
-      header.style.removeProperty("--nav-photo");
-      if (preview) preview.style.backgroundImage = "";
-    }
-  }
-  async function loadHeaderBackground() {
-    const { data } = window.esstSupabase.storage.from("menu-photos").getPublicUrl(HEADER_BACKGROUND_PATH);
-    const url = data?.publicUrl;
-    if (!url) return;
-    const probe = new Image();
-    probe.onload = () => applyHeaderBackground(url + "?v=" + Date.now());
-    probe.onerror = () => {};
-    probe.src = url + "?v=" + Date.now();
-  }
-  $("#saveHeaderBackgroundBtn").addEventListener("click", async () => {
-    const status = $("#headerBackgroundStatus"), btn = $("#saveHeaderBackgroundBtn");
-    const file = $("#headerBackgroundPhoto").files[0];
-    status.textContent = "";
-    if (user?.role !== "admin") { status.textContent = "Administrator access required."; return; }
-    if (!file) { status.textContent = "Choose a background photo first."; return; }
-    if (!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) { status.textContent = "Use JPG, PNG or WebP up to 5 MB."; return; }
-    btn.disabled = true;
-    try {
-      const { error } = await window.esstSupabase.storage.from("menu-photos").upload(HEADER_BACKGROUND_PATH, file, { contentType: file.type, upsert: true });
-      if (error) throw error;
-      applyHeaderBackground(HEADER_BACKGROUND_URL + "?v=" + Date.now());
-      status.textContent = "Header background updated for all visitors.";
-      $("#headerBackgroundPhoto").value = "";
-    } catch (err) {
-      status.textContent = err.message || "Could not upload the header photo.";
-    } finally { btn.disabled = false; }
-  });
-  loadHeaderBackground().catch(() => {});
 
 
   $("#categoryForm").addEventListener("submit",async e=>{e.preventDefault();setAdminMessage("");if(user?.role!=="admin")return setAdminMessage("Administrator access required.");const form=e.currentTarget,btn=form.querySelector("button[type=submit]"),name=$("#newCategory").value.trim();if(!name)return;btn.disabled=true;try{const {error}=await window.esstSupabase.from("menu_categories").insert({name,sort_order:0});if(error)throw error;form.reset();await refreshAdminPanel();await reloadMenu();setAdminMessage("Category added.");}catch(err){setAdminMessage(err.message||"Could not add category.");}finally{btn.disabled=false;}});
