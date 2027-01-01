@@ -2,24 +2,34 @@
 (() => {
   "use strict";
   window.ESST_ADMIN = function ({ $, esc, fmt, getUser, reloadMenu }) {
+  const node=(tag,cls,value)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=String(value);return el;};
   function setAdminMessage(m){const el=$("#adminMessage");if(el)el.textContent=m||"";}
   function formatOrderDate(value){return new Date(value).toLocaleString("en-DZ",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Algiers"});}
   async function refreshAdminOrders(){
     if(getUser()?.role!=="admin")return;
     const host=$("#adminOrders");
-    host.innerHTML='<p class="hint">Loading orders…</p>';
+    host.replaceChildren(node("p","hint","Loading orders…"));
     const {data:orders,error}=await window.esstSupabase
       .from("orders")
       .select("id,user_id,status,note,total_da,pickup_at,created_at,profiles(full_name),order_items(item_name,quantity,unit_price_da,line_total_da)")
       .order("created_at",{ascending:false})
       .limit(100);
     if(error)throw error;
-    if(!orders?.length){host.innerHTML='<p class="hint">No student orders yet. New orders will appear here.</p>';return;}
-    host.innerHTML=orders.map(o=>{
+    if(!orders?.length){host.replaceChildren(node("p","hint","No student orders yet. New orders will appear here."));return;}
+    const cards=orders.map(o=>{
+      const card=node("article","order-log"),top=node("div","order-log-top"),identity=node("div");
       const student=o.profiles?.full_name||("Student "+String(o.user_id||"").slice(0,8));
-      const items=(o.order_items||[]).map(i=>'<li><span>'+esc(i.item_name)+' × '+esc(i.quantity)+'</span><strong>'+fmt(i.line_total_da)+' DA</strong></li>').join("");
-      return '<article class="order-log"><div class="order-log-top"><div><strong>'+esc(student)+'</strong><small>'+esc(formatOrderDate(o.created_at))+'</small></div><span class="order-status">'+esc(o.status)+'</span></div><ul>'+items+'</ul><div class="order-log-bottom"><span>Total</span><strong>'+fmt(o.total_da)+' DA</strong></div>'+(o.note?'<p class="order-note">Note: '+esc(o.note)+'</p>':"")+'<small class="order-id">Order #'+esc(String(o.id).slice(0,8).toUpperCase())+' · Pickup '+esc(formatOrderDate(o.pickup_at))+'</small></article>';
-    }).join("");
+      identity.append(node("strong","",student),node("small","",formatOrderDate(o.created_at)));
+      top.append(identity,node("span","order-status",o.status||""));
+      const list=node("ul");
+      (o.order_items||[]).forEach(i=>{const li=node("li"),name=node("span","",String(i.item_name||"")+" × "+String(i.quantity??"")),price=node("strong","",fmt(Number(i.line_total_da)||0)+" DA");li.append(name,price);list.append(li);});
+      const bottom=node("div","order-log-bottom");bottom.append(node("span","","Total"),node("strong","",fmt(Number(o.total_da)||0)+" DA"));
+      card.append(top,list,bottom);
+      if(o.note)card.append(node("p","order-note","Note: "+o.note));
+      card.append(node("small","order-id","Order #"+String(o.id).slice(0,8).toUpperCase()+" · Pickup "+formatOrderDate(o.pickup_at)));
+      return card;
+    });
+    host.replaceChildren(...cards);
   }
   async function refreshAdminPanel(){
     if(getUser()?.role!=="admin")return;
@@ -30,9 +40,10 @@
       sb.from("menu_items").select("id,name,price_da,category_id,menu_categories(name)").order("name")
     ]);
     if(ce)throw ce;if(de)throw de;
-    $("#dishCategory").innerHTML=c.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
-    $("#adminCategories").innerHTML=c.map(x=>'<div class="admin-row"><span>'+esc(x.name)+'</span><button type="button" data-delete-category="'+esc(x.id)+'">Delete</button></div>').join("")||'<p class="hint">No categories yet.</p>';
-    $("#adminDishes").innerHTML=d.map(x=>'<div class="admin-row"><span><strong>'+esc(x.name)+'</strong><small>'+esc(x.menu_categories?.name||"Uncategorised")+' · '+fmt(x.price_da)+'</small></span><button type="button" data-delete-dish="'+esc(x.id)+'">Delete</button></div>').join("")||'<p class="hint">No plates yet.</p>';
+    const categorySelect=$("#dishCategory"),categoryHost=$("#adminCategories"),dishHost=$("#adminDishes");
+    categorySelect.replaceChildren(...c.map(x=>{const option=node("option","",x.name);option.value=x.id;return option;}));
+    categoryHost.replaceChildren(...(c.length?c.map(x=>{const row=node("div","admin-row"),label=node("span","",x.name),button=node("button","","Delete");button.type="button";button.dataset.deleteCategory=x.id;row.append(label,button);return row;}):[node("p","hint","No categories yet.")]));
+    dishHost.replaceChildren(...(d.length?d.map(x=>{const row=node("div","admin-row"),label=node("span"),strong=node("strong","",x.name),small=node("small","",(x.menu_categories?.name||"Uncategorised")+" · "+fmt(x.price_da)),button=node("button","","Delete");label.append(strong,small);button.type="button";button.dataset.deleteDish=x.id;row.append(label,button);return row;}):[node("p","hint","No plates yet.")]));
     await refreshAdminOrders();
   }
   $("#refreshOrdersBtn").addEventListener("click",()=>refreshAdminOrders().catch(err=>setAdminMessage("Could not load order history: "+err.message)));
