@@ -37,35 +37,27 @@
 
   /* ---------- Rendering ---------- */
   function renderChips() {
-    const all = ["All", ...CATS];
-    $("#chips").innerHTML = all.map(c => {
-      const n = c === "All" ? MENU.length : MENU.filter(d => d.cat === c).length;
-      return `<button class="chip${c === activeCat ? " active" : ""}" type="button" data-cat="${esc(c)}">${esc(c)} <b>${n}</b></button>`;
-    }).join("");
+    const chips=["All",...CATS].map(c=>{const button=document.createElement("button"),count=document.createElement("b");button.type="button";button.className="chip"+(c===activeCat?" active":"");button.dataset.cat=c;button.append(document.createTextNode(c+" "),count);count.textContent=String(c==="All"?MENU.length:MENU.filter(d=>d.cat===c).length);return button;});
+    $("#chips").replaceChildren(...chips);
   }
 
   function dishCard(d) {
-    return `<article class="dish">
-      <div class="dish-img">
-        <span class="dish-art" aria-hidden="true">${ART[d.artKey || d.id] || ART.fallback || ""}</span>
-        <img src="${esc(d.image || PHOTO_BY_ID[d.id] || "")}" alt="${esc(d.name)}" loading="lazy">
-        ${d.spicy ? '<span class="tag">Spicy</span>' : ""}
-        <span class="prep"><svg class="icon"><use href="#i-clock"/></svg> ${d.prep} min</span>
-      </div>
-      <div class="dish-body">
-        <h3>${esc(d.name)}</h3>
-        <p class="price">${fmt(d.price)}</p>
-        <p class="desc">${esc(d.desc)}</p>
-        <button class="add" type="button" data-add="${d.id}" aria-label="Add ${esc(d.name)} to your tray">+</button>
-      </div>
-    </article>`;
+    const card=document.createElement("article"),media=document.createElement("div"),art=document.createElement("span"),img=document.createElement("img"),body=document.createElement("div"),name=document.createElement("h3"),price=document.createElement("p"),desc=document.createElement("p"),add=document.createElement("button"),prep=document.createElement("span");
+    card.className="dish";media.className="dish-img";art.className="dish-art";art.setAttribute("aria-hidden","true");
+    const artwork=ART[d.artKey||d.id]||ART.fallback||"";
+    if(artwork){const parsed=new DOMParser().parseFromString(artwork,"image/svg+xml");if(parsed.documentElement.localName==="svg"&&!parsed.querySelector("parsererror"))art.append(document.importNode(parsed.documentElement,true));}
+    img.src=d.image||PHOTO_BY_ID[d.id]||"";img.alt=d.name||"";img.loading="lazy";
+    if(d.spicy){const tag=document.createElement("span");tag.className="tag";tag.textContent="Spicy";media.append(tag);}
+    prep.className="prep";prep.textContent=String(d.prep)+" min ";const clock=document.createElementNS("http://www.w3.org/2000/svg","svg"),use=document.createElementNS("http://www.w3.org/2000/svg","use");clock.setAttribute("class","icon");use.setAttribute("href","#i-clock");clock.append(use);prep.prepend(clock);
+    media.append(art,img,prep);body.className="dish-body";name.textContent=d.name||"";price.className="price";price.textContent=fmt(d.price);desc.className="desc";desc.textContent=d.desc||"";
+    add.className="add";add.type="button";add.dataset.add=d.id;add.setAttribute("aria-label","Add "+(d.name||"dish")+" to your tray");add.textContent="+";
+    body.append(name,price,desc,add);card.append(media,body);return card;
   }
 
   function renderDishes() {
     const list = activeCat === "All" ? MENU : MENU.filter(d => d.cat === activeCat);
-    $("#dishes").innerHTML = list.length
-      ? list.map(dishCard).join("")
-      : '<p class="empty">Nothing here yet. Check back soon.</p>';
+    const host=$("#dishes");
+    host.replaceChildren(...(list.length?list.map(dishCard):[Object.assign(document.createElement("p"),{className:"empty",textContent:"Nothing here yet. Check back soon."})]));
   }
 
   let lastCount = null, bumpTimer = 0;
@@ -89,17 +81,14 @@
     badge.textContent = n;
     badge.hidden = !n;
     $("#trayEmpty").hidden = n > 0;
-    $("#trayList").innerHTML = ids.map(id => {
-      const d = byId[id];
-      return `<li>
-        <span class="nm">${esc(d.name)}<small>${fmt(d.price)} each</small></span>
-        <span class="qty">
-          <button type="button" data-dec="${id}" aria-label="Remove one ${esc(d.name)}">&minus;</button>
-          <b>${cart[id]}</b>
-          <button type="button" data-inc="${id}" aria-label="Add one ${esc(d.name)}">+</button>
-        </span>
-      </li>`;
-    }).join("");
+    const trayRows=ids.map(id=>{
+      const d=byId[id],li=document.createElement("li"),label=document.createElement("span"),small=document.createElement("small"),qty=document.createElement("span"),dec=document.createElement("button"),amount=document.createElement("b"),inc=document.createElement("button");
+      label.className="nm";label.append(document.createTextNode(d.name));small.textContent=fmt(d.price)+" each";label.append(small);
+      qty.className="qty";dec.type="button";dec.dataset.dec=id;dec.setAttribute("aria-label","Remove one "+d.name);dec.textContent="−";
+      amount.textContent=String(cart[id]);inc.type="button";inc.dataset.inc=id;inc.setAttribute("aria-label","Add one "+d.name);inc.textContent="+";
+      qty.append(dec,amount,inc);li.append(label,qty);return li;
+    });
+    $("#trayList").replaceChildren(...trayRows);
     validate();
   }
 
