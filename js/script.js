@@ -188,7 +188,7 @@
     return `<article class="dish">
       <div class="dish-img">
         <span class="dish-art" aria-hidden="true">${ART[d.id] || ""}</span>
-        <img src="${d.image || PHOTO_BY_ID[d.id] || ""}" alt="${esc(d.name)}" loading="lazy">
+        <img src="${esc(d.image || PHOTO_BY_ID[d.id] || "")}" alt="${esc(d.name)}" loading="lazy">
         ${d.spicy ? '<span class="tag">Spicy</span>' : ""}
         <span class="prep"><svg class="icon"><use href="#i-clock"/></svg> ${d.prep} min</span>
       </div>
