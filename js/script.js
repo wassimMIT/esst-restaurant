@@ -144,6 +144,8 @@
        <path d="M124 94L128 142" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".5"/>
        <g fill="#3f9a4d"><ellipse cx="134" cy="70" rx="15" ry="7" transform="rotate(-40 134 70)"/><ellipse cx="166" cy="70" rx="15" ry="7" transform="rotate(40 166 70)"/><ellipse cx="150" cy="58" rx="14" ry="7" transform="rotate(-90 150 58)"/><ellipse cx="124" cy="82" rx="13" ry="6" transform="rotate(-15 124 82)"/><ellipse cx="176" cy="82" rx="13" ry="6" transform="rotate(15 176 82)"/></g>
        <g stroke="#2f7a3b" stroke-width="2" stroke-linecap="round"><path d="M150 82L150 52M148 80L128 66M152 80L172 66"/></g>`)
+    ,"fallback": art(plate(150, 132, 104, 36) +
+      '<g><path d="M92 122Q82 94 110 82Q130 76 142 102Q126 128 92 122Z" fill="#69a85a"/><path d="M208 122Q218 94 190 82Q170 76 158 102Q174 128 208 122Z" fill="#69a85a"/><circle cx="150" cy="104" r="24" fill="#e8a83e"/><circle cx="150" cy="104" r="16" fill="#f7d77a"/><path d="M122 139Q150 119 178 139" stroke="#c65a3a" stroke-width="12" fill="none" stroke-linecap="round"/></g>')
   };
 
   /* ---------- Helpers ---------- */
@@ -193,7 +195,7 @@
   function dishCard(d) {
     return `<article class="dish">
       <div class="dish-img">
-        <span class="dish-art" aria-hidden="true">${ART[d.artKey || d.id] || ""}</span>
+        <span class="dish-art" aria-hidden="true">${ART[d.artKey || d.id] || ART.fallback || ""}</span>
         <img src="${esc(d.image || PHOTO_BY_ID[d.id] || "")}" alt="${esc(d.name)}" loading="lazy">
         ${d.spicy ? '<span class="tag">Spicy</span>' : ""}
         <span class="prep"><svg class="icon"><use href="#i-clock"/></svg> ${d.prep} min</span>
