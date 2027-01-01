@@ -5,148 +5,8 @@
   document.addEventListener("error", e => { if (e.target.tagName === "IMG") e.target.remove(); }, true);
   document.querySelectorAll(".logo img").forEach(i => { if (i.complete && !i.naturalWidth) i.remove(); });
 
-  /* ---------- Settings you can change ---------- */
-
-  /* ---------- Menu data (prices are SAMPLE values, replace with yours) ----------
-     To add a dish: copy one line, give it a unique id, and put a photo in images/<id>.jpg */
-  const CATS = ["Sandwiches", "Pizza & Snacks", "Drinks"];
-  const MENU = [
-    { id: "ham-cheese",  name: "Ham & Cheese",       cat: "Sandwiches",     price: 400, prep: 8,  desc: "Ham, cream cheese and chives on fresh bread.", image: "https://images.unsplash.com/photo-1553909489-cd47e0ef937f?auto=format&fit=crop&w=900&q=85" },
-    { id: "tuna-sand",   name: "Tuna Sandwich",      cat: "Sandwiches",     price: 350, prep: 8,  desc: "Tuna, tomato, lettuce and a squeeze of lemon.", image: "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=900&q=85" },
-    { id: "panini",      name: "Chicken Panini",     cat: "Sandwiches",     price: 550, prep: 10, desc: "Grilled chicken and melted cheese, pressed hot.", image: "https://images.unsplash.com/photo-1606755962773-d324e0a13086?auto=format&fit=crop&w=900&q=85" },
-    { id: "margherita",  name: "Margherita Pizza",   cat: "Pizza & Snacks", price: 800, prep: 15, desc: "Tomato sauce, mozzarella and fresh basil.", image: "https://images.unsplash.com/photo-1579751626657-72bc17010498?auto=format&fit=crop&w=900&q=85" },
-    { id: "pepperoni",   name: "Pepperoni Pizza",    cat: "Pizza & Snacks", price: 900, prep: 15, desc: "Mozzarella and pepperoni slices.", image: "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=900&q=85" },
-    { id: "four-cheese", name: "Four Cheese Pizza",  cat: "Pizza & Snacks", price: 950, prep: 15, desc: "Mozzarella, emmental and two more cheeses.", image: "https://images.unsplash.com/photo-1571407970349-bc81e7e96d47?auto=format&fit=crop&w=900&q=85" },
-    { id: "wings",       name: "Chicken Wings",      cat: "Pizza & Snacks", price: 600, prep: 12, desc: "Crispy wings with a spicy glaze.", spicy: true, image: "https://images.unsplash.com/photo-1527477396000-e27163b481c2?auto=format&fit=crop&w=900&q=85" },
-    { id: "mozza-sticks",name: "Mozzarella Sticks",  cat: "Pizza & Snacks", price: 450, prep: 8,  desc: "Golden outside, stretchy inside.", image: "https://images.unsplash.com/photo-1548340748-6d2b7d7da280?auto=format&fit=crop&w=900&q=85" },
-    { id: "water",       name: "Water",              cat: "Drinks",         price: 50,  prep: 1,  desc: "Fresh bottled water.", image: "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?auto=format&fit=crop&w=900&q=85" },
-    { id: "orange-juice",name: "Orange Juice",       cat: "Drinks",         price: 150, prep: 3,  desc: "Squeezed to order.", image: "https://images.unsplash.com/photo-1600271886742-f049cd451bba?auto=format&fit=crop&w=900&q=85" },
-    { id: "soda",        name: "Soda",               cat: "Drinks",         price: 120, prep: 1,  desc: "Cold can of your choice.", image: "https://images.unsplash.com/photo-1513558161293-cdasd6b7f1e7?auto=format&fit=crop&w=900&q=85" },
-    { id: "coffee",      name: "Coffee",             cat: "Drinks",         price: 100, prep: 3,  desc: "Strong and hot.", image: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=900&q=85" },
-    { id: "mint-tea",    name: "Mint Tea",           cat: "Drinks",         price: 80,  prep: 4,  desc: "Fresh mint, lightly sweet.", image: "https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=900&q=85" },
-  ];
-  const PHOTO_BY_ID = Object.fromEntries(MENU.map(d => [d.id, d.image]));
-  const DISH_KEY_BY_SLUG = {
-    "ham-cheese": "ham-cheese", "tuna-sandwich": "tuna-sand", "chicken-panini": "panini",
-    "margherita-pizza": "margherita", "pepperoni-pizza": "pepperoni", "four-cheese-pizza": "four-cheese",
-    "chicken-wings": "wings", "mozzarella-sticks": "mozza-sticks", "water": "water",
-    "orange-juice": "orange-juice", "soda": "soda", "coffee": "coffee", "mint-tea": "mint-tea"
-  };
-  let byId = Object.fromEntries(MENU.map(d => [d.id, d]));
+  const { CATS, MENU, PHOTO_BY_ID, DISH_KEY_BY_SLUG, ART } = window.ESST_MENU_DATA;
   const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-
-  /* ---------- Dish pictures ----------
-     Simple illustrations that show on every card. To use a real photo instead, save it as
-     images/<dish id>.jpg (for example images/margherita.jpg): it covers the illustration. */
-  const art = inner => `<svg viewBox="0 0 300 200" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" focusable="false">${inner}</svg>`;
-  const shade = (cx = 150, cy = 158, rx = 70) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="8" fill="#062f6e" opacity=".14"/>`;
-  const plate = (cx = 150, cy = 130, rx = 98, ry = 34) =>
-    `<ellipse cx="${cx}" cy="${cy + 6}" rx="${rx}" ry="${ry}" fill="#062f6e" opacity=".12"/>` +
-    `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#fff"/>` +
-    `<ellipse cx="${cx}" cy="${cy - 2}" rx="${rx - 18}" ry="${ry - 9}" fill="#eaf0fa"/>`;
-  const crust = `<circle cx="154" cy="106" r="76" fill="#062f6e" opacity=".12"/><circle cx="150" cy="100" r="76" fill="#d49a4c"/><circle cx="150" cy="100" r="70" fill="#e8b868"/>`;
-  const cuts = `<g stroke="#8a5a2b" stroke-width="2" opacity=".35" stroke-linecap="round"><path d="M150 32V168M91 66L209 134M91 134L209 66"/></g>`;
-  const pep = (x, y) => `<circle cx="${x}" cy="${y}" r="11" fill="#b8322b"/><circle cx="${x}" cy="${y}" r="11" fill="none" stroke="#8c221d" stroke-width="2"/><circle cx="${x - 3}" cy="${y - 3}" r="1.6" fill="#e0685a"/><circle cx="${x + 4}" cy="${y + 2}" r="1.6" fill="#e0685a"/>`;
-  const wing = (x, y, r) => `<g transform="translate(${x} ${y}) rotate(${r})">
-      <path d="M-34 0C-34-20-6-26 14-18C34-10 36 12 14 18C-6 24-34 20-34 0Z" fill="#b9561f"/>
-      <path d="M-24-6C-10-17 8-15 22-6" stroke="#e58b4b" stroke-width="5" fill="none" stroke-linecap="round" opacity=".85"/>
-      <rect x="28" y="-5" width="16" height="10" rx="5" fill="#f4e8d2"/><circle cx="46" cy="-4" r="5" fill="#f4e8d2"/><circle cx="46" cy="4" r="5" fill="#f4e8d2"/></g>`;
-  const stick = (x, y, r, cut) => `<g transform="translate(${x} ${y}) rotate(${r})">
-      <rect x="-42" y="-11" width="84" height="22" rx="11" fill="#d9993a"/>
-      <rect x="-37" y="-8" width="74" height="5" rx="2.5" fill="#efbb62" opacity=".85"/>
-      <g fill="#a9661a"><circle cx="-24" cy="3" r="1.6"/><circle cx="-6" cy="5" r="1.6"/><circle cx="14" cy="3" r="1.6"/><circle cx="28" cy="5" r="1.6"/></g>
-      ${cut ? '<ellipse cx="41" cy="0" rx="5" ry="9" fill="#fff6d8"/><path d="M45 0C60 4 66 12 82 14" stroke="#fff1c4" stroke-width="5" fill="none" stroke-linecap="round"/>' : ""}</g>`;
-
-  const ART = {
-    "margherita": art(crust + `<circle cx="150" cy="100" r="62" fill="#d4412b"/>
-      <g fill="#fbeab2"><circle cx="124" cy="76" r="15"/><circle cx="170" cy="70" r="13"/><circle cx="190" cy="104" r="16"/><circle cx="150" cy="102" r="15"/><circle cx="112" cy="116" r="13"/><circle cx="160" cy="138" r="14"/><circle cx="190" cy="132" r="9"/><circle cx="126" cy="140" r="9"/></g>
-      <g fill="#3d8b46"><ellipse cx="136" cy="94" rx="10" ry="5.5" transform="rotate(-35 136 94)"/><ellipse cx="176" cy="88" rx="9" ry="5" transform="rotate(30 176 88)"/><ellipse cx="143" cy="126" rx="9" ry="5" transform="rotate(20 143 126)"/><ellipse cx="110" cy="92" rx="8" ry="4.5" transform="rotate(-20 110 92)"/><ellipse cx="174" cy="122" rx="8" ry="4.5" transform="rotate(-25 174 122)"/></g>` + cuts),
-
-    "pepperoni": art(crust + `<circle cx="150" cy="100" r="62" fill="#f0c65c"/><circle cx="150" cy="100" r="62" fill="none" stroke="#e0a83e" stroke-width="3" opacity=".6"/>` +
-      [[122, 76], [172, 70], [194, 106], [158, 106], [116, 112], [144, 138], [186, 138], [112, 138], [140, 66]].map(p => pep(...p)).join("") + cuts),
-
-    "four-cheese": art(crust + `
-      <path d="M150 100L150 38A62 62 0 0 1 212 100Z" fill="#f5d77a"/>
-      <path d="M150 100L212 100A62 62 0 0 1 150 162Z" fill="#fbf1d0"/>
-      <path d="M150 100L150 162A62 62 0 0 1 88 100Z" fill="#efe8c4"/>
-      <path d="M150 100L88 100A62 62 0 0 1 150 38Z" fill="#efb658"/>
-      <g fill="#7ea99f"><circle cx="124" cy="132" r="3.2"/><circle cx="140" cy="146" r="3"/><circle cx="108" cy="116" r="3"/><circle cx="132" cy="118" r="2.6"/><circle cx="118" cy="144" r="2.4"/></g>
-      <g fill="#fff" opacity=".7"><circle cx="186" cy="130" r="4"/><circle cx="170" cy="146" r="3.4"/></g>` + cuts),
-
-    "wings": art(plate() + wing(104, 108, -24) + wing(190, 104, 204) + wing(150, 134, 8) +
-      `<path d="M206 146q16-6 22-22" stroke="#d1362a" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M227 122l5-6" stroke="#3d8b46" stroke-width="4" stroke-linecap="round"/>`),
-
-    "mozza-sticks": art(plate(140, 132, 100, 32) + stick(112, 122, -10, false) + stick(150, 104, 8, true) + stick(134, 142, -4, false) +
-      `<ellipse cx="228" cy="128" rx="26" ry="10" fill="#fff"/><path d="M202 128Q204 150 228 150Q252 150 254 128Z" fill="#fff" stroke="#dfe5f0"/><ellipse cx="228" cy="127" rx="20" ry="6.5" fill="#c9372b"/>`),
-
-    "ham-cheese": art(shade(150, 156, 78) +
-      `<rect x="78" y="128" width="144" height="24" rx="9" fill="#e8bd7c"/><rect x="78" y="146" width="144" height="6" rx="3" fill="#c48a45"/>
-       <path d="M78 128q12-10 24 0t24 0t24 0t24 0t24 0t24 0v8H78z" fill="#ee9b9a"/>
-       <rect x="76" y="112" width="148" height="12" rx="3" fill="#f8dc6f"/><path d="M222 112L240 119L222 124Z" fill="#f0cc52"/>
-       <path d="M76 112q9-12 18 0t18 0t18 0t18 0t18 0t18 0t18 0t18 0v6H76z" fill="#78b967"/>
-       <path d="M80 104Q80 66 150 66Q220 66 220 104Z" fill="#e8bd7c"/><path d="M80 104Q80 66 150 66Q220 66 220 104" fill="none" stroke="#c48a45" stroke-width="4"/>
-       <path d="M94 98Q98 78 150 74" stroke="#f7dba4" stroke-width="5" fill="none" stroke-linecap="round"/>
-       <g fill="#3d8b46"><circle cx="104" cy="118" r="2.2"/><circle cx="132" cy="119" r="2.2"/><circle cx="168" cy="118" r="2.2"/><circle cx="198" cy="119" r="2.2"/></g>`),
-
-    "tuna-sand": art(shade(146, 156, 80) +
-      `<path d="M84 136H216Q216 154 190 154H110Q84 154 84 136Z" fill="#d89c55"/>
-       <path d="M86 136q-4-14 14-16q10-10 26-6q12-8 28-2q18-4 26 8q16 2 14 16Z" fill="#d9b8a8"/>
-       <ellipse cx="112" cy="120" rx="20" ry="6.5" fill="#d6422d"/><ellipse cx="160" cy="116" rx="20" ry="6.5" fill="#d6422d"/><ellipse cx="196" cy="122" rx="14" ry="5.5" fill="#d6422d"/>
-       <path d="M84 118q9-11 18 0t18 0t18 0t18 0t18 0t18 0t18 0t18 0v5H84z" fill="#78b967"/>
-       <path d="M82 108Q82 56 150 56Q218 56 218 108Z" fill="#e3a757"/>
-       <path d="M96 100Q100 72 150 66" stroke="#f3cd8b" stroke-width="5" fill="none" stroke-linecap="round"/>
-       <g fill="#fbefd0"><ellipse cx="128" cy="78" rx="4" ry="2" transform="rotate(-20 128 78)"/><ellipse cx="158" cy="72" rx="4" ry="2"/><ellipse cx="184" cy="84" rx="4" ry="2" transform="rotate(25 184 84)"/><ellipse cx="146" cy="92" rx="4" ry="2" transform="rotate(10 146 92)"/><ellipse cx="108" cy="92" rx="4" ry="2" transform="rotate(-30 108 92)"/></g>
-       <path d="M228 154a20 20 0 0 1 40 0Z" fill="#f6d447"/><path d="M233 152a15 15 0 0 1 30 0Z" fill="#fbe98c"/>`),
-
-    "panini": art(shade(150, 156, 84) +
-      `<rect x="68" y="126" width="164" height="26" rx="10" fill="#d89c55"/>
-       <path d="M78 116q10-12 20 0t20 0t20 0t20 0t20 0t20 0t20 0t14 0v10H78z" fill="#6fb460"/>
-       <rect x="70" y="104" width="160" height="20" rx="9" fill="#f3dfc3"/><g stroke="#c79a62" stroke-width="3" stroke-linecap="round" opacity=".7"><path d="M92 110l8 8M130 110l8 8M168 110l8 8M206 110l8 8"/></g>
-       <path d="M72 104H228V112Q226 126 218 126Q212 126 212 112H186Q184 134 176 134Q168 134 168 112H110Q108 124 100 124Q92 124 92 112H72Z" fill="#f7d35a"/>
-       <rect x="68" y="66" width="164" height="40" rx="14" fill="#dfa860"/>
-       <g stroke="#8a5a2b" stroke-width="6" stroke-linecap="round" opacity=".5"><path d="M94 74l14 24M124 74l14 24M154 74l14 24M184 74l14 24"/></g>
-       <path d="M82 78Q120 70 200 72" stroke="#f3cd8b" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>`),
-
-    "water": art(shade(150, 160, 46) +
-      `<g transform="translate(150 160) scale(1.22) translate(-150 -160)"><rect x="128" y="76" width="44" height="84" rx="14" fill="#cfe9f5"/><rect x="138" y="52" width="24" height="28" rx="6" fill="#cfe9f5"/>
-       <rect x="136" y="38" width="28" height="16" rx="4" fill="#2a7fba"/><g stroke="#1f6aa0" stroke-width="2" opacity=".7"><path d="M142 40v12M150 40v12M158 40v12"/></g>
-       <rect x="128" y="104" width="44" height="28" fill="#fff" opacity=".92"/><path d="M128 120q7-8 14 0t14 0t16 0" stroke="#2a7fba" stroke-width="3" fill="none"/>
-       <rect x="128" y="132" width="44" height="28" rx="14" fill="#9fd2ea" opacity=".65"/>
-       <rect x="134" y="82" width="6" height="68" rx="3" fill="#fff" opacity=".6"/></g>`),
-
-    "orange-juice": art(shade(150, 160, 52) +
-      `<path d="M138 46L158 128" stroke="#d63f3a" stroke-width="6" stroke-linecap="round"/><path d="M146 66L151 88" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".7"/>
-       <path d="M110 72H190L182 158Q181 162 177 162H123Q119 162 118 158Z" fill="#eef6f9" opacity=".9"/>
-       <path d="M114 92H186L182 158Q181 162 177 162H123Q119 162 118 158Z" fill="#f6a21c"/><path d="M114 92H186" stroke="#fbc65a" stroke-width="4"/>
-       <path d="M120 98L125 154" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".45"/>
-       <g transform="translate(192 74)"><circle r="21" fill="#f58f14"/><circle r="17" fill="#fbc65a"/><g stroke="#fff3d0" stroke-width="2"><path d="M0-17V17M-17 0H17M-12-12L12 12M-12 12L12-12"/></g></g>`),
-
-    "soda": art(shade(150, 160, 48) +
-      `<g transform="translate(150 160) scale(1.2) translate(-150 -160)"><rect x="118" y="52" width="64" height="108" rx="10" fill="#d23a35"/>
-       <rect x="118" y="52" width="64" height="12" rx="6" fill="#cdd6d3"/><rect x="118" y="148" width="64" height="12" rx="6" fill="#cdd6d3"/>
-       <path d="M118 96Q134 84 150 96T182 96V118Q166 130 150 118T118 118Z" fill="#fff"/>
-       <circle cx="150" cy="58" r="3" fill="#aab6b2"/>
-       <rect x="126" y="70" width="6" height="74" rx="3" fill="#fff" opacity=".35"/>
-       <g fill="#fff" opacity=".7"><circle cx="164" cy="134" r="2.4"/><circle cx="172" cy="124" r="1.8"/><circle cx="136" cy="76" r="1.8"/><circle cx="170" cy="78" r="2.2"/></g></g>`),
-
-    "coffee": art(
-      `<g fill="none" stroke="#a8bcb3" stroke-width="4" stroke-linecap="round" opacity=".8"><path d="M132 62q-8-10 0-20t0-18"/><path d="M152 66q-8-10 0-20t0-18"/><path d="M172 62q-8-10 0-20t0-18"/></g>
-       <ellipse cx="150" cy="160" rx="72" ry="13" fill="#062f6e" opacity=".12"/><ellipse cx="150" cy="154" rx="70" ry="13" fill="#fff"/><ellipse cx="150" cy="152" rx="52" ry="8" fill="#eaf0fa"/>
-       <path d="M196 98C228 92 230 134 192 130" stroke="#dbe6e1" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M196 98C228 92 230 134 192 130" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round"/>
-       <path d="M102 88H198C198 132 182 152 150 152C118 152 102 132 102 88Z" fill="#fff"/><path d="M110 100Q112 130 132 142" stroke="#e1ebe6" stroke-width="5" fill="none" stroke-linecap="round"/>
-       <ellipse cx="150" cy="88" rx="48" ry="12" fill="#f3f7f5"/><ellipse cx="150" cy="89" rx="42" ry="9" fill="#5a3320"/><ellipse cx="150" cy="88" rx="30" ry="5.5" fill="#7a4a2c"/><ellipse cx="144" cy="87" rx="12" ry="2.4" fill="#a8744a" opacity=".8"/>`),
-
-    "mint-tea": art(
-      `<ellipse cx="150" cy="160" rx="62" ry="11" fill="#062f6e" opacity=".12"/><ellipse cx="150" cy="154" rx="60" ry="11" fill="#fff"/><ellipse cx="150" cy="152" rx="44" ry="7" fill="#eaf0fa"/>
-       <path d="M112 82H188L180 148Q179 154 173 154H127Q121 154 120 148Z" fill="#eef6f3"/><path d="M115 96H185L180 148Q179 154 173 154H127Q121 154 120 148Z" fill="#dcae3a"/><path d="M115 96H185" stroke="#efcf6e" stroke-width="3"/>
-       <path d="M112 82H188L180 148Q179 154 173 154H127Q121 154 120 148Z" fill="none" stroke="#c8d8d1" stroke-width="3"/>
-       <rect x="109" y="79" width="82" height="5" rx="2.5" fill="#d9b44a"/><g fill="#fff" opacity=".6"><circle cx="160" cy="118" r="2.2"/><circle cx="168" cy="132" r="1.8"/><circle cx="142" cy="126" r="1.6"/></g>
-       <path d="M124 94L128 142" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".5"/>
-       <g fill="#3f9a4d"><ellipse cx="134" cy="70" rx="15" ry="7" transform="rotate(-40 134 70)"/><ellipse cx="166" cy="70" rx="15" ry="7" transform="rotate(40 166 70)"/><ellipse cx="150" cy="58" rx="14" ry="7" transform="rotate(-90 150 58)"/><ellipse cx="124" cy="82" rx="13" ry="6" transform="rotate(-15 124 82)"/><ellipse cx="176" cy="82" rx="13" ry="6" transform="rotate(15 176 82)"/></g>
-       <g stroke="#2f7a3b" stroke-width="2" stroke-linecap="round"><path d="M150 82L150 52M148 80L128 66M152 80L172 66"/></g>`)
-    ,"fallback": art(plate(150, 132, 104, 36) +
-      '<g><path d="M92 122Q82 94 110 82Q130 76 142 102Q126 128 92 122Z" fill="#69a85a"/><path d="M208 122Q218 94 190 82Q170 76 158 102Q174 128 208 122Z" fill="#69a85a"/><circle cx="150" cy="104" r="24" fill="#e8a83e"/><circle cx="150" cy="104" r="16" fill="#f7d77a"/><path d="M122 139Q150 119 178 139" stroke="#c65a3a" stroke-width="12" fill="none" stroke-linecap="round"/></g>')
-  };
 
   /* ---------- Helpers ---------- */
   const $ = (s, el = document) => el.querySelector(s);
@@ -159,18 +19,7 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable */ } }
   };
 
-  /* ---------- Server ---------- */
-  let user = null;
-  async function api(path,body){
-    const sb=window.esstSupabase;if(!sb)throw new Error("Supabase is not connected. Add the project URL and publishable key in the configuration block in index.html.");
-    const fail=e=>{if(e)throw new Error(e.message||"The request failed.");};
-    if(path==="/api/login"){const {data,error}=await sb.auth.signInWithPassword({email:body.email,password:body.password});fail(error);const {data:p,error:pe}=await sb.from("profiles").select("full_name,role").eq("id",data.user.id).single();fail(pe);return {email:data.user.email,name:p.full_name||data.user.email.split("@")[0],role:p.role,method:"email"};}
-    if(path==="/api/logout"){const {error}=await sb.auth.signOut();fail(error);return {};}
-    if(path==="/api/me"){const {data:{user:u},error}=await sb.auth.getUser();if(error&&error.name!=="AuthSessionMissingError")fail(error);if(!u)return {};const {data:p,error:pe}=await sb.from("profiles").select("full_name,role").eq("id",u.id).single();fail(pe);return {email:u.email,name:p.full_name||u.email.split("@")[0],role:p.role,method:"email"};}
-    if(path==="/api/menu"){const [{data:c,error:ce},{data:d,error:de}]=await Promise.all([sb.from("menu_categories").select("id,name,sort_order").eq("is_active",true).order("sort_order"),sb.from("menu_items").select("id,slug,name,description,price_da,image_url,category_id,menu_categories(name)").eq("is_available",true).order("name")]);fail(ce);fail(de);return {categories:c.map(x=>x.name),dishes:d.map(x=>({id:x.id,name:x.name,cat:x.menu_categories.name,price:x.price_da,prep:10,desc:x.description,artKey:DISH_KEY_BY_SLUG[x.slug] || x.slug,image:x.image_url || PHOTO_BY_ID[DISH_KEY_BY_SLUG[x.slug] || x.slug] || null}))};}
-    if(path==="/api/orders"){const {data:{user:u},error:authError}=await sb.auth.getUser();fail(authError);if(!u)throw new Error("Please log in with a student or administrator account to place an order.");const {data:p,error:profileError}=await sb.from("profiles").select("role").eq("id",u.id).single();fail(profileError);if(!["student","admin"].includes(p?.role))throw new Error("Only student and administrator accounts can place orders.");const {data,error}=await sb.rpc("place_order",{p_items:body.items,p_note:body.note||""});fail(error);const o=Array.isArray(data)?data[0]:data;return {id:String(o.order_id).slice(0,8).toUpperCase(),pickup:"11:30 AM",total:o.total_da};}
-    throw new Error("Unsupported request.");
-  }
+  const api = window.ESST_DATA_API;
 
   /* ---------- State ---------- */
   let cart = store.get("esst_cart", {});
